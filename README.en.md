@@ -7,23 +7,22 @@
 An unofficial calculator for **Lowbar Legends**. Nothing to install, no account to create:
 open the link and use it.
 
-**The calculator's interface is in French.** The numbers, tables and controls are
-straightforward to follow, but the labels and item names are French only for now.
+**English and French.** Click the flag in the top bar to switch; the choice is remembered.
+The page opens in your browser's language by default.
 
 ## What it works out
 
 - **Progression** — how long and how many actions it takes to get from one level to another,
   in any skill, counting your tool, potion, homestead, clan hall and pet.
-- **Tâches** (Tasks) — which task gives the most XP per hour at your level, and what the next
-  level unlocks.
+- **Tasks** — which task gives the most XP per hour at your level, and what the next level unlocks.
 - **Combat** — the best target for your gear, with hit chance, kills per hour, XP/h and drops.
   Monsters and bosses.
-- **Fabrication** (Crafting) — list what you want to make and it walks the whole chain back to
-  tell you what to gather. One button adds all five tools of a tier at once.
-- **Outils** (Tools) — the full cost of taking a tool from the level you have to the level you
-  want, with or without the chain from Bronze.
-- **Table d'XP** (XP table) — total XP for every level up to 120.
-- **Objets** (Items) — every item in the game by level, with pets and their bonus.
+- **Crafting** — list what you want to make and it walks the whole chain back to tell you what to
+  gather. One button adds all five tools of a tier at once.
+- **Tools** — the full cost of taking a tool from the level you have to the level you want, with
+  or without the chain from Bronze.
+- **XP table** — total XP for every level up to 120.
+- **Items** — every item in the game by level, with pets and their bonus.
 
 ## Your data stays with you
 

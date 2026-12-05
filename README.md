@@ -7,6 +7,9 @@
 Calculateur non officiel pour **Lowbar Legends**. Rien à installer, rien à créer :
 tu ouvres le lien et tu t'en sers.
 
+**En français et en anglais.** Clique sur le drapeau en haut de la page pour changer de langue ;
+ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
+
 ## Ce qu'il calcule
 
 - **Progression** — le temps et le nombre d'actions qu'il te faut pour aller d'un niveau

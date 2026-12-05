@@ -50,6 +50,13 @@ nav.tabs a:hover{color:var(--ink)}
 nav.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
 
+/* choix de la langue : des drapeaux dessines en SVG, car Windows n'affiche pas les emoji drapeaux */
+.lang{display:flex;gap:5px;align-items:center;padding-bottom:12px}
+.lang button{padding:3px;border:1px solid var(--line);background:var(--surface);border-radius:6px;cursor:pointer;line-height:0;opacity:.5;transition:opacity .15s,border-color .15s}
+.lang button:hover{opacity:1;border-color:var(--line2)}
+.lang button[aria-pressed="true"]{opacity:1;border-color:var(--gold)}
+.lang svg{width:22px;height:15px;display:block;border-radius:2px}
+
 /* workbench */
 section.pane{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px;padding-top:28px;align-items:start}
 @media (max-width:860px){section.pane{grid-template-columns:minmax(0,1fr);gap:24px}}
@@ -182,6 +189,23 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
     <a href="#xp">Table d'XP</a>
     <a href="#objets">Objets</a>
   </nav>
+  <div class="lang" id="lang" role="group" aria-label="Langue · Language">
+    <button type="button" data-lang="fr" title="Français" aria-label="Français">
+      <svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="#fff"/><rect width="1" height="2" fill="#002395"/><rect x="2" width="1" height="2" fill="#ed2939"/></svg>
+    </button>
+    <button type="button" data-lang="en" title="English" aria-label="English">
+      <svg viewBox="0 0 60 30" aria-hidden="true">
+        <clipPath id="flag-uk"><path d="M0 0h60v30H0z"/></clipPath>
+        <g clip-path="url(#flag-uk)">
+          <path d="M0 0h60v30H0z" fill="#012169"/>
+          <path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>
+          <path d="M0 0l60 30m0-30L0 30" stroke="#c8102e" stroke-width="3"/>
+          <path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>
+          <path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/>
+        </g>
+      </svg>
+    </button>
+  </div>
   <button type="button" class="btn invbtn" id="inv-open">Inventaire<span id="inv-count"></span></button>
 </header>
 
@@ -277,7 +301,7 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
 <section class="pane" id="p-materiaux" hidden>
   <aside class="ctl" id="f-mat">
     <div class="grp"><span class="lbl">Ajouter un objet</span>
-      <select id="mt-item" aria-label="Objet à fabriquer"></select>
+      <select id="mt-item" aria-label="Objet à fabriquer" data-i18n></select>
       <div class="two addrow"><label class="fld">Quantité<input id="mt-qty" type="number" min="1" value="100"></label><button type="button" class="btn" id="mt-add">Ajouter</button></div>
     </div>
     <div class="grp"><span class="lbl">Ajouter tous les outils</span>
@@ -361,20 +385,214 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
 <script>
 (async () => {
 const $ = (s, r = document) => r.querySelector(s);
-const nf0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const nf2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+/* ---------- langue ----------
+   Le français est la langue source : chaque texte reste écrit en français dans le code,
+   et DICT.en le traduit. t() sert là où une phrase est assemblée avec des valeurs ;
+   partout ailleurs, la passe i18n() traduit le DOM une fois qu'il est écrit. */
+const LANG = (() => {
+  let v; try { v = JSON.parse(localStorage.getItem('llc.lang')) } catch {}
+  if (v === 'fr' || v === 'en') return v;
+  return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+})();
+document.documentElement.lang = LANG;
+const DICT = {
+  // en-tête et navigation
+  'Calculateur': 'Calculator', 'Calculateurs': 'Calculators', 'Charter Premium': 'Premium Charter',
+  'Progression': 'Progression', 'Tâches': 'Tasks', 'Combat': 'Combat', 'Fabrication': 'Crafting',
+  'Outils': 'Tools', "Table d'XP": 'XP table', 'Objets': 'Items', 'Inventaire': 'Inventory',
+  // inventaire
+  'Mon inventaire': 'My inventory', 'Fermer': 'Close',
+  "La lecture des captures n'est pas disponible ici. Ouvre la page sur claude.ai en étant connecté, ou saisis ton stock directement dans les plans.":
+    'Reading screenshots is not available here. Open the page on claude.ai while signed in, or type your stock straight into the plans.',
+  'Fais une capture de ton coffre ou inventaire en jeu (Win + Maj + S), puis colle-la ici avec Ctrl + V. Tu peux en mettre plusieurs.':
+    'Screenshot your in-game bank or inventory (Win + Shift + S), then paste it here with Ctrl + V. You can add several.',
+  'Colle (Ctrl + V) ou dépose tes captures ici': 'Paste (Ctrl + V) or drop your screenshots here',
+  'ou choisis des fichiers': 'or choose files', 'Lire les captures': 'Read the screenshots',
+  'Lecture en cours… (souvent 20 à 60 s)': 'Reading… (usually 20 to 60 s)',
+  'Stock mis à jour.': 'Stock updated.', 'Mon stock actuel': 'My current stock',
+  'Mon stock actuel · {n} objets': 'My current stock · {n} items',
+  "Vide pour l'instant.": 'Empty for now.', 'Remplacer mon stock': 'Replace my stock',
+  'Ajouter à mon stock': 'Add to my stock', 'Vider mon stock': 'Clear my stock',
+  "Aucun objet lu sur ces captures. Essaie une capture plus serrée sur la grille d'objets.":
+    'No item read from these screenshots. Try a tighter shot of the item grid.',
+  'Objet pour {n}': 'Item for {n}', 'Quantité de {n}': 'Quantity of {n}', 'Retirer la capture {n}': 'Remove screenshot {n}',
+  'Autorisation refusée : la page ne peut pas utiliser Claude.': 'Permission denied: this page cannot use Claude.',
+  "Claude n'est pas disponible pour ce compte.": 'Claude is not available for this account.',
+  "Trop de demandes ou limite d'usage atteinte. Réessaie plus tard.": 'Too many requests, or usage limit reached. Try again later.',
+  'Image refusée : essaie une autre capture (PNG ou JPG).': 'Image rejected: try another screenshot (PNG or JPG).',
+  "La réponse n'était pas lisible. Réessaie, idéalement avec une capture plus serrée.": 'The reply could not be read. Try again, ideally with a tighter shot.',
+  'Ta session claude.ai a expiré : reconnecte-toi.': 'Your claude.ai session expired: sign in again.',
+  "L'envoi d'images n'est pas disponible ici.": 'Sending images is not available here.',
+  "Claude n'a pas pu traiter ces images.": 'Claude could not process these images.',
+  'La lecture a échoué. Réessaie.': 'Reading failed. Try again.',
+  // commandes communes
+  'Compétence': 'Skill', 'Objectif': 'Goal', 'Niveau actuel': 'Current level', 'Niveau visé': 'Target level',
+  'Tâche': 'Task', 'XP déjà faite dans le niveau': 'XP already earned in the level',
+  'Meilleure à chaque niveau': 'Best at every level', 'Mes bonus': 'My bonuses',
+  'Outil': 'Tool', 'Meilleur disponible (auto)': 'Best available (auto)', 'Aucun': 'None', 'Aucune': 'None',
+  'Potion': 'Potion', 'Homestead, vitesse (%)': 'Homestead, speed (%)', 'Hall de clan': 'Clan hall',
+  'Escouade': 'Squad', 'Familier de la compétence (+{n} % XP)': 'Skill pet (+{n}% XP)',
+  'Vitesse de fabrication': 'Crafting speed', 'Bonus de vitesse moyen (%)': 'Average speed bonus (%)',
+  'Pour estimer la durée des étapes de craft en amont.': 'Used to estimate how long the upstream crafting steps take.',
+  'Ton niveau': 'Your level', 'Voir aussi les tâches verrouillées': 'Show locked tasks too',
+  'Vitesse': 'Speed', 'Niveau': 'Level', 'Niveau {lv}': 'Level {lv}', 'Type': 'Type', 'Quantité': 'Quantity',
+  // progression
+  'XP à gagner': 'XP to earn', 'Actions': 'Actions', 'Bonus': 'Bonus', 'Sous-métiers': 'Sub-skills',
+  'Plan': 'Plan', '{n} étape': '{n} step', '{n} étapes': '{n} steps', 'Niveaux': 'Levels', 'Durée': 'Time',
+  'Tu récoltes': 'You gather', 'Tu fabriques': 'You craft',
+  'Tu es déjà au niveau maximum ({cap}).': 'You are already at the maximum level ({cap}).',
+  "L'XP par action baisse entre les niveaux 30 et 80 (×{f} à partir de 80). Le rythme est recalculé à chaque niveau.":
+    'XP per action drops between levels 30 and 80 (×{f} from 80 on). The rate is recalculated at every level.',
+  '{sk} demande la Premium Charter au-delà du niveau {lv}.': '{sk} needs the Premium Charter beyond level {lv}.',
+  'pour pratiquer {sk} au-delà du niveau {lv}.': 'to train {sk} beyond level {lv}.',
+  'Premium Charter requise.': 'Premium Charter required.', 'Premium Charter requise': 'Premium Charter required',
+  // tâches
+  'Meilleure tâche': 'Best task', 'XP/h avec {n}': 'XP/h with {n}', 'Rythme au niv. {lv}': 'Rate at lv. {lv}',
+  'Prochain déblocage': 'Next unlock', 'tout est débloqué': 'everything is unlocked',
+  'Niv.': 'Lv.', 'XP / action': 'XP / action', 'Objets/h': 'Items/h', 'meilleure': 'best',
+  'Niv. requis': 'Lv. required', 'Temps par compétence': 'Time per skill',
+  'Les tâches verrouillées sont calculées au niveau où elles se débloquent.': 'Locked tasks are worked out at the level where they unlock.',
+  'les sites tournent chaque semaine, ils ne sont pas tous ouverts en même temps.': 'sites rotate weekly, so they are not all open at once.',
+  'consomme {quoi} par heure': 'uses {quoi} per hour', 'soigne {n} PV': 'heals {n} HP',
+  // combat
+  'Personnage': 'Character', 'Style': 'Style', 'Mêlée': 'Melee', 'Distance': 'Ranged', 'Magie': 'Magic',
+  'Niveau de Massacre': 'Slaying level', 'Équipement': 'Gear', 'Arme': 'Weapon', 'Mains nues': 'Bare hands',
+  'Tête': 'Head', 'Torse': 'Body', 'Jambes': 'Legs', 'Bouclier': 'Shield', 'Rien': 'None',
+  'Consommables': 'Consumables', 'Nourriture': 'Food', 'Clan': 'Clan', 'Hall': 'Hall',
+  'Terrains de chasse (réapparition ÷2)': 'Hunting grounds (respawn ÷2)', 'Avancé': 'Advanced',
+  "Bonus d'arme (après affûtage)": 'Weapon bonus (after sharpening)',
+  'Réduction de réapparition du journal (%)': 'Diary respawn reduction (%)',
+  'Meilleure cible': 'Best target', 'XP/h sur {n}': 'XP/h on {n}', 'Coup max': 'Max hit', 'Garde': 'Guard',
+  '−{n} % dégâts': '−{n}% damage', 'PV max': 'Max HP', 'Monstres': 'Monsters', 'Boss': 'Bosses',
+  'Cible': 'Target', 'Touche': 'Hit', 'Par kill': 'Per kill', 'Kills/h': 'Kills/h',
+  'faible au {d}': 'weak to {d}', '{l} par heure': '{l} per hour', 'butin ×{m}': 'drops ×{m}',
+  'frappe ≥ tes PV': 'hits ≥ your HP', 'arme accordée': 'tuned weapon',
+  "Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.":
+    'Combat is deterministic: hit chance × (max hit ÷ 2) on every attack. A weakness gives −20% defence and +20% damage; a tuned weapon gives +30% against its own boss.',
+  'Chaque boss coûte 1 {k}. Butin ×{m1} à partir de {p1} de touche, ×{m2} à partir de {p2}.':
+    'Each boss costs 1 {k}. Drops ×{m1} from {p1} hit chance, ×{m2} from {p2}.',
+  'Les monstres Massacre donnent aussi {p} de leur XP en Massacre.': 'Slaying monsters also give {p} of their XP as Slaying.',
+  // fabrication
+  'Ajouter un objet': 'Add an item', 'Ajouter': 'Add', 'Ajouter tous les outils': 'Add every tool',
+  'Palier': 'Tier', "Jusqu'au niveau": 'Up to level', 'Ajouter les 5 outils': 'Add the 5 tools',
+  "Hache, pioche, canne, faucille et pelle, en partant de zéro. L'outil Lv5 du palier précédent, consommé au passage Lv1 → Lv2, n'est pas compté.":
+    'Axe, pickaxe, rod, sickle and shovel, from scratch. The previous tier’s Lv5 tool, consumed on the Lv1 → Lv2 step, is not counted.',
+  "Le combustible du fourneau n'est pas compté.": 'Furnace fuel is not counted.',
+  "Ta liste est vide. Ajoute des objets à gauche, ou tous les outils d'un palier d'un coup.":
+    'Your list is empty. Add items on the left, or a whole tier of tools at once.',
+  'Objet': 'Item', 'Vider la liste': 'Clear the list', 'Liste de {n} objets': 'List of {n} items',
+  'Ressources de base': 'Base resources', 'Étapes': 'Steps', 'Valeur de raid': 'Raid value',
+  'de travail en tout, compétences à la suite': 'of work in total, skills one after another',
+  'consomme aussi {n}': 'also uses {n}',
+  // outils
+  "Je l'ai en": 'I have it at', 'Je ne l\'ai pas': "I don't have it", 'Je veux': 'I want',
+  "J'ai déjà l'outil Lv5 du palier d'avant": 'I already have the previous tier’s Lv5 tool',
+  'Décoche pour compter toute la chaîne depuis le Bronze.': 'Untick to count the whole chain from Bronze.',
+  'Aucun outil pour cette compétence': 'No tool for this skill',
+  'Tu as déjà ce niveau.': 'You already have that level.',
+  'Compté comme déjà possédé :': 'Counted as already owned:',
+  '(consommé au passage Lv1 → Lv2).': '(consumed on the Lv1 → Lv2 step).',
+  'Outils Lv1 à fabriquer': 'Lv1 tools to craft', 'Paliers': 'Tiers', 'Copies pour monter': 'Copies to level up',
+  'Vers le suivant': 'To the next', 'Tous les outils de {sk} · meilleur +{p} %': 'Every {sk} tool · best +{p}%',
+  "« Lv1 au total » : copies Lv1 pour atteindre ce niveau en partant de zéro, sans compter le palier d'avant.":
+    '“Lv1 total”: Lv1 copies needed to reach this level from scratch, not counting the previous tier.',
+  'de travail · +{p} % de vitesse en {sk}': 'of work · +{p}% speed in {sk}',
+  "Écran Outils : améliore {n} jusqu'à Lv{lv}": 'Tools screen: upgrade {n} to Lv{lv}',
+  "jusqu'à Lv{lv} · {q} copies Lv1": 'to Lv{lv} · {q} Lv1 copies',
+  '+{p} % vitesse en {sk} · dès le niv. {lv}': '+{p}% speed in {sk} · from lv. {lv}',
+  // file d'attente / stock
+  'Plan de file d’attente': 'Queue plan', 'Besoin': 'Needed', 'En stock': 'In stock',
+  'En stock : {n}': 'In stock: {n}', 'en stock': 'in stock', 'Arrêter à': 'Stop at',
+  'Arrêter après N objets': 'Stop after N items', 'Copier le plan': 'Copy the plan', 'Copié': 'Copied',
+  'Sélectionné, fais Ctrl+C': 'Selected, press Ctrl+C', 'Remettre à zéro': 'Reset',
+  "J'ai déjà tout": 'I already have it all', "J'ai tout": 'I have it all',
+  '{n} tâches restantes': '{n} tasks left', 'Avoir en stock : {q} {n}': 'Have in stock: {q} {n}',
+  '{k}. {sk} · {n} · arrêt à {q}': '{k}. {sk} · {n} · stop at {q}',
+  // table d'XP
+  'Durées avec la meilleure tâche débloquée et tes bonus, en jouant 24 h/24.':
+    'Times using the best unlocked task and your bonuses, playing 24/7.',
+  'meilleure tâche, 24 h/24': 'best task, 24/7',
+  // objets
+  'Rechercher': 'Search', 'Rechercher un objet': 'Search for an item',
+  "Nom d'objet ou de familier…": 'Item or pet name…', 'Filtres': 'Filters',
+  'Tous les objets': 'All items', 'Ressources récoltées': 'Gathered resources',
+  'Objets fabriqués': 'Crafted items', 'Armes': 'Weapons', 'Armures': 'Armour',
+  'Butin de combat': 'Combat drops', 'Familiers seulement': 'Pets only',
+  'Du niveau': 'From level', 'Au niveau': 'To level',
+  "Montrer les améliorations d'outils (Lv2 à Lv5)": 'Show tool upgrades (Lv2 to Lv5)',
+  'Objets trouvés': 'Items found', 'niveaux {lo} à {hi}': 'levels {lo} to {hi}',
+  'Objets par niveau': 'Items by level', 'Familiers': 'Pets',
+  'Aucun objet ne correspond à ces filtres.': 'No item matches these filters.',
+  'Aucun résultat': 'No result', 'Rareté': 'Rarity', 'lié au compte': 'account-bound',
+  'Bonus quand il est actif': 'Bonus while active',
+  'Un seul familier actif à la fois. Les familiers ne sortent jamais des coffres.':
+    'One active pet at a time. Pets never come out of chests.',
+  'en entraînant {sk} · environ {h} h de tâche par familier': 'by training {sk} · about {h} h of task time per pet',
+  'journal {d}, palier Maître': '{d} diary, Master tier',
+  '{src} (niv. {lv}) · {ch} {quoi}': '{src} (lv. {lv}) · {ch} {quoi}',
+  'boss': 'bosses', 'victoires': 'kills',
+  '+{n} % XP en {sk}': '+{n}% XP in {sk}', '+{n} % dégâts contre {src}': '+{n}% damage against {src}',
+  'butin : ': 'drops: ', '{m} ({p} par victoire)': '{m} ({p} per kill)', 'rare : {m} ({p})': 'rare: {m} ({p})',
+  '{n} · niv. {lv}': '{n} · lv. {lv}', ' · niv. {lv}': ' · lv. {lv}', '{n} · +{b}': '{n} · +{b}',
+  'porter : niv. {lv}': 'wield: lv. {lv}', 'sans niveau requis': 'no level required',
+  '+30 % contre son boss': '+30% against its own boss',
+  '{slot}, garde {g} · porter : niv. {lv}': '{slot}, guard {g} · wield: lv. {lv}',
+  // ajouts : phrases composées restantes
+  '+{x} % XP · +{v} % vitesse': '+{x}% XP · +{v}% speed',
+  '+{n} % XP': '+{n}% XP', '+{n} % vitesse': '+{n}% speed', '+{n} % dégâts': '+{n}% damage',
+  '{sk} · niv. {lv}': '{sk} · lv. {lv}', '{sk} niv. {lv}': '{sk} lv. {lv}', '· niveau {lv}': '· level {lv}',
+  'butin, à obtenir autrement': 'a drop, get it another way',
+  'butin : {m} ({p} par boss)': 'drops: {m} ({p} per boss)',
+  'Cette arme demande le niveau {lv} en {sk}.': 'This weapon needs level {lv} in {sk}.',
+  'Objet à fabriquer': 'Item to craft',
+  'Indique ce que tu as déjà : le plan, les ressources et le temps se recalculent, y compris en amont (des lingots en stock enlèvent le minerai). Ton stock est partagé entre Outils et Fabrication et reste enregistré.':
+    'Tell it what you already have: the plan, the resources and the time are recalculated, upstream steps included (bars in stock remove the ore). Your stock is shared between Tools and Crafting, and it is saved.',
+  "Dans le jeu, règle chaque tâche pour s'arrêter « après N objets » (Premium Charter).":
+    'In game, set each task to stop “after N items” (Premium Charter).',
+  '<b>Arrêter après N objets</b> dans le jeu nécessite la Premium Charter.':
+    '<b>Stop after N items</b> in game needs the Premium Charter.',
+  "{h} h d'action en continu": '{h} h of non-stop action',
+  '{n} · {h} PV': '{n} · {h} HP', '{n} PV': '{n} HP',
+  'Massacre': 'Slaying', '+{n} Massacre': '+{n} Slaying', 'meilleure XP': 'best XP',
+  'XP niv. {lv}': 'XP at lv. {lv}', 'outil auto': 'auto tool',
+  'Objets dans le jeu': 'Items in the game', 'Familier': 'Pet',
+  "Comment l'obtenir": 'How to get it', 'Utilisation': 'Used for', 'Lv1 au total': 'Lv1 total',
+  '1 → 99': '1 → 99',
+  // catégories et emplacements
+  'Récolte': 'Gathering', 'Armure': 'Armour', 'Butin': 'Drop',
+  'tête': 'head', 'torse': 'body', 'jambes': 'legs', 'bouclier': 'shield',
+  // unités de durée
+  'j': 'd', 'h': 'h', 'min': 'min', 's': 's',
+  // pied de page et erreurs
+  'Impossible de charger les données du jeu. Recharge la page.': 'Could not load the game data. Reload the page.',
+  'Calculateur de fan, non officiel. Données du fichier public du jeu (': 'Unofficial fan calculator. Data from the game’s public file (',
+  ') relevées le 05/12/2026, à jour pour le jeu 1.0.21, noms tirés de la traduction française du client.':
+    ') checked on 2026-12-05, up to date for game 1.0.21.',
+  'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
+    'Estimates: diary bonuses and some clan bonuses are not counted and can shift the times by a few %.',
+  'Langue · Language': 'Language · Langue',
+};
+const t = s => LANG === 'fr' ? s : (DICT[s] ?? s);
+// Phrase à trous : t2('{n} étapes', { n: 3 })
+const t2 = (s, vals) => t(s).replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? '');
+
+const LOC = LANG === 'fr' ? 'fr-FR' : 'en-GB';
+const nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 2 });
 const N0 = v => nf0.format(v), N1 = v => nf1.format(v), N2 = v => nf2.format(v);
 const pct = v => nf0.format(v * 100) + ' %';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const U = { j: t('j'), h: t('h'), min: t('min'), s: t('s') };
 function dur(s) {
   if (!isFinite(s)) return '∞';
   s = Math.round(s);
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  if (d) return `${d} j ${h} h`;
-  if (h) return `${h} h ${String(m).padStart(2, '0')}`;
-  if (m) return `${m} min ${String(s % 60).padStart(2, '0')}`;
-  return `${s} s`;
+  if (d) return `${d} ${U.j} ${h} ${U.h}`;
+  if (h) return `${h} ${U.h} ${String(m).padStart(2, '0')}`;
+  if (m) return `${m} ${U.min} ${String(s % 60).padStart(2, '0')}`;
+  return `${s} ${U.s}`;
 }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('llc.' + k); return v == null ? d : JSON.parse(v) } catch { return d } },
@@ -389,9 +607,12 @@ $('#ver').textContent = 'gamedata ' + D.meta.version;
 { const el = $('#prem-toggle'); el.checked = PREMIUM; el.addEventListener('change', () => { PREMIUM = el.checked; store.set('premium', PREMIUM); window.dispatchEvent(new Event('llc-premium')); }); }
 
 const CAP = D.meta.level_cap;
-const T = n => D.fr.names[n] || n;
-const SK = id => D.fr.skill[id] || id;
-const DMG = t => (t && D.fr.dmg[t]) || t || '';
+/* Les clés de D.fr.* sont déjà les termes anglais du jeu : en anglais, on les rend tels quels,
+   avec juste la casse d'affichage pour les identifiants. */
+const CAP1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const T = n => LANG === 'fr' ? (D.fr.names[n] || n) : n;
+const SK = id => LANG === 'fr' ? (D.fr.skill[id] || id) : CAP1(id);
+const DMG = x => LANG === 'fr' ? ((x && D.fr.dmg[x]) || x || '') : (x || '');
 const TASK_SKILLS = Object.keys(D.skills).filter(s => D.skills[s].tasks.length);
 // 1.0.19 : arcs et bâtons s'équipent à n'importe quel niveau.
 const needLv = (n, e) => e.style !== 'melee' && /bow|staff|recurve/i.test(n) ? 0 : e.wield_req;
@@ -421,7 +642,7 @@ function bonusPanel(p) {
       <label class="fld">Hall de clan<select id="${p}-hall">${hallOpts}</select></label>
       <label class="fld">Escouade<select id="${p}-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
     </div>
-    <label class="chk"><input id="${p}-pet" type="checkbox"> Familier de la compétence (+${D.pets.skill.xp_pct} % XP)</label>
+    <label class="chk"><input id="${p}-pet" type="checkbox"> ${t2("Familier de la compétence (+{n} % XP)", { n: D.pets.skill.xp_pct })}</label>
   </div>`;
 }
 document.querySelectorAll('.bonus-slot').forEach(el => { el.outerHTML = bonusPanel(el.dataset.for); });
@@ -526,7 +747,7 @@ function rate(task, L, B) {
   return { xpa, ts, aph, xph: aph * xpa, iph: aph * (task.y || 1) };
 }
 const bestTask = (skill, L, B) => D.skills[skill].tasks.filter(t => t.l <= L).map(t => ({ t, r: rate(t, L, B) })).sort((a, b) => b.r.xph - a.r.xph)[0];
-const bonusLine = (B, L) => `+${N1(B.xpPct + B.potXp)} % XP · +${N2(speedAt(B, L))} % vitesse`;
+const bonusLine = (B, L) => t2("+{x} % XP · +{v} % vitesse", { x: N1(B.xpPct + B.potXp), v: N2(speedAt(B, L)) });
 
 const skillOpts = list => list.map(s => `<option value="${s}">${esc(SK(s))}</option>`).join('');
 function persist(form, key) {
@@ -584,38 +805,38 @@ function queueHtml(x, tail = []) {
   const live = rows.filter(r => r.q > 0);
   let k = 0;
   const txt = [
-    ...live.filter(r => !r.p).map(r => `Avoir en stock : ${N0(r.q)} ${T(r.n)}`),
-    ...live.filter(r => r.p).map(r => `${++k}. ${SK(r.p.sk)} · ${T(r.n)} · arrêt à ${N0(r.q)}`),
+    ...live.filter(r => !r.p).map(r => t2("Avoir en stock : {q} {n}", { q: N0(r.q), n: T(r.n) })),
+    ...live.filter(r => r.p).map(r => t2("{k}. {sk} · {n} · arrêt à {q}", { k: ++k, sk: SK(r.p.sk), n: T(r.n), q: N0(r.q) })),
     ...tail.map(t => `${++k}. ${t}`),
   ].join('\n');
   const hasStock = rows.some(r => (STOCK[r.n] || 0) > 0);
   let i = 0;
-  return `<div class="qplan"><div class="qhead"><h3>Plan de file d'attente <span class="c">${live.filter(r => r.p).length} tâches restantes</span></h3>
+  return `<div class="qplan"><div class="qhead"><h3>Plan de file d'attente <span class="c">${t2("{n} tâches restantes", { n: live.filter(r => r.p).length })}</span></h3>
       <div class="qbtns">${hasStock ? '<button type="button" class="btn clearstk">Vider mon stock</button>' : ''}<button type="button" class="btn copyq">Copier le plan</button></div></div>
     <div class="tbl"><table><thead><tr><th></th><th>Tâche</th><th class="n">Besoin</th><th class="n">En stock</th><th class="n">Arrêter à</th><th class="n">Durée</th><th></th></tr></thead><tbody>
     ${rows.map(r => {
       const full = (STOCK[r.n] || 0) >= r.gross;
       return `<tr class="${r.q > 0 ? '' : 'done'}" data-n="${esc(r.n)}" data-g="${r.gross}">
       <td class="qn mid">${r.p ? ++i : ''}</td>
-      <td><span class="nm">${esc(T(r.n))}</span><span class="sub">${r.p ? `${esc(SK(r.p.sk))} · niv. ${r.p.t.l}` : 'butin, à obtenir autrement'}</span></td>
+      <td><span class="nm">${esc(T(r.n))}</span><span class="sub">${r.p ? esc(t2("{sk} · niv. {lv}", { sk: SK(r.p.sk), lv: r.p.t.l })) : t("butin, à obtenir autrement")}</span></td>
       <td class="n mid">${N0(r.gross)}</td>
-      <td class="n mid"><input class="stk" type="number" min="0" placeholder="0" value="${STOCK[r.n] || ''}" aria-label="En stock : ${esc(T(r.n))}"></td>
+      <td class="n mid"><input class="stk" type="number" min="0" placeholder="0" value="${STOCK[r.n] || ''}" aria-label="${esc(t2("En stock : {n}", { n: T(r.n) }))}"></td>
       <td class="n mid ${r.q > 0 ? 'stop' : ''}">${r.q > 0 ? N0(r.q) : '<span class="pill good">en stock</span>'}</td>
       <td class="n mid">${r.p && r.q > 0 ? dur(r.s) : '—'}</td>
-      <td class="mid"><button type="button" class="mini all" title="${full ? 'Remettre à zéro' : 'J\'ai déjà tout'}">${full ? '↺' : '✓ J\'ai tout'}</button></td></tr>`;
+      <td class="mid"><button type="button" class="mini all" title="${full ? t('Remettre à zéro') : t('J\'ai déjà tout')}">${full ? '↺' : '✓ ' + t('J\'ai tout')}</button></td></tr>`;
     }).join('')}
     ${tail.map(t => `<tr><td class="qn">${++i}</td><td colspan="6">${esc(t)}</td></tr>`).join('')}
     </tbody></table></div>
     <textarea class="qtxt" readonly hidden aria-label="Plan à copier">${esc(txt)}</textarea>
-    <p class="note" style="margin-top:8px">Indique ce que tu as déjà : le plan, les ressources et le temps se recalculent, y compris en amont (des lingots en stock enlèvent le minerai). Ton stock est partagé entre Outils et Fabrication et reste enregistré. ${PREMIUM ? 'Dans le jeu, règle chaque tâche pour s\'arrêter « après N objets » (Premium Charter).' : '<b>Arrêter après N objets</b> dans le jeu nécessite la Premium Charter.'}</p></div>`;
+    <p class="note" style="margin-top:8px">${t("Indique ce que tu as déjà : le plan, les ressources et le temps se recalculent, y compris en amont (des lingots en stock enlèvent le minerai). Ton stock est partagé entre Outils et Fabrication et reste enregistré.")} ${PREMIUM ? t("Dans le jeu, règle chaque tâche pour s'arrêter « après N objets » (Premium Charter).") : t('<b>Arrêter après N objets</b> dans le jeu nécessite la Premium Charter.')}</p></div>`;
 }
 function wireQueue(root, rerun) {
   const btn = root.querySelector('.copyq'), ta = root.querySelector('.qtxt');
   if (!btn) return;
   const setStock = (n, v) => { if (v > 0) STOCK[n] = v; else delete STOCK[n]; store.set('stock', STOCK); rerun(); window.dispatchEvent(new Event('llc-stockcount')); };
   btn.addEventListener('click', () => {
-    const done = () => { btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = 'Copier le plan'; }, 1600); };
-    const fallback = () => { ta.hidden = false; ta.focus(); ta.select(); btn.textContent = 'Sélectionné, fais Ctrl+C'; };
+    const done = () => { btn.textContent = t('Copié'); setTimeout(() => { btn.textContent = t('Copier le plan'); }, 1600); };
+    const fallback = () => { ta.hidden = false; ta.focus(); ta.select(); btn.textContent = t('Sélectionné, fais Ctrl+C'); };
     try { navigator.clipboard.writeText(ta.value).then(done, fallback); } catch { fallback(); }
   });
   root.querySelectorAll('input.stk').forEach(inp => {
@@ -648,7 +869,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   function fillTasks() {
     const sk = $('#pg-skill').value, L = clampL($('#pg-lvl').value), prev = $('#pg-task').value;
     $('#pg-task').innerHTML = '<option value="*">Meilleure à chaque niveau</option>' +
-      D.skills[sk].tasks.map(t => `<option value="${esc(t.n)}" ${t.l > L ? 'disabled' : ''}>${esc(T(t.n))} · niv. ${t.l}</option>`).join('');
+      D.skills[sk].tasks.map(t => `<option value="${esc(t.n)}" ${t.l > L ? 'disabled' : ''}>${esc(t2("{n} · niv. {lv}", { n: T(t.n), lv: t.l }))}</option>`).join('');
     $('#pg-task').value = D.skills[sk].tasks.some(t => t.n === prev && t.l <= L) ? prev : '*';
     fillBonusSelects('pg', sk, L);
   }
@@ -658,7 +879,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   function run() {
     const sk = $('#pg-skill').value;
     const L0 = clampL($('#pg-lvl').value), G = Math.max(L0 + 1, clampL($('#pg-goal').value));
-    if (L0 >= CAP) { $('#r-prog').innerHTML = `<p class="empty">Tu es déjà au niveau maximum (${CAP}).</p>`; return; }
+    if (L0 >= CAP) { $('#r-prog').innerHTML = `<p class="empty">${t2("Tu es déjà au niveau maximum ({cap}).", { cap: CAP })}</p>`; return; }
     const B = readBonus('pg', sk), pick = $('#pg-task').value;
     const into = Math.max(0, Math.min(+$('#pg-into').value || 0, xpFor(L0 + 1) - xpFor(L0) - 1));
     let xp = xpFor(L0) + into, total = 0, actions = 0;
@@ -683,19 +904,19 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const gate = D.skills[sk].gate;
     $('#r-prog').innerHTML = `
       <div class="head">
-        ${hero(`${esc(SK(sk))} ${L0} → ${G}`, dur(total), `${N1(total / 3600)} h d'action en continu`)}
-        <div class="kpis">${kpi('XP à gagner', N0(xpFor(G) - xpFor(L0) - into))}${kpi('Actions', N0(actions))}${mx ? kpi('Sous-métiers', dur(mx.totalS)) : ''}${kpi('Bonus', bonusLine(B, L0), true)}</div>
+        ${hero(`${esc(SK(sk))} ${L0} → ${G}`, dur(total), t2("{h} h d'action en continu", { h: N1(total / 3600) }))}
+        <div class="kpis">${kpi(t('XP à gagner'), N0(xpFor(G) - xpFor(L0) - into))}${kpi(t('Actions'), N0(actions))}${mx ? kpi(t('Sous-métiers'), dur(mx.totalS)) : ''}${kpi(t('Bonus'), bonusLine(B, L0), true)}</div>
       </div>
-      ${gate && G > gate ? `<p class="warnbox">${!PREMIUM ? `<b>Premium Charter requise.</b> ` : ''}${esc(SK(sk))} demande la Premium Charter au-delà du niveau ${gate}.</p>` : ''}
-      <div><h3>Plan <span class="c">${segs.length} étape${segs.length > 1 ? 's' : ''}</span></h3>
+      ${gate && G > gate ? `<p class="warnbox">${!PREMIUM ? `<b>Premium Charter requise.</b> ` : ''}${esc(t2("{sk} demande la Premium Charter au-delà du niveau {lv}.", { sk: SK(sk), lv: gate }))}</p>` : ''}
+      <div><h3>Plan <span class="c">${t2(segs.length > 1 ? "{n} étapes" : "{n} étape", { n: segs.length })}</span></h3>
       <div class="tbl"><table><thead><tr><th>Tâche</th><th class="n">Niveaux</th><th class="n">Actions</th><th class="n">XP/h</th><th class="n">Durée</th></tr></thead><tbody>
       ${segs.map(s => `<tr><td><span class="nm">${esc(T(s.task.n))}</span>${taskSub(s.task) ? `<span class="sub">${taskSub(s.task)}</span>` : ''}</td><td class="n">${s.from} → ${s.to}</td><td class="n">${N0(s.a)}</td><td class="n">${N0(s.xph)}</td><td class="n">${dur(s.s)}</td></tr>`).join('')}
       </tbody></table></div></div>
       <div class="cols">
-        <div><h3>${isProcessing ? 'Tu fabriques' : 'Tu récoltes'}</h3>${list(used)}</div>
+        <div><h3>${isProcessing ? t('Tu fabriques') : t('Tu récoltes')}</h3>${list(used)}</div>
         ${!isProcessing && Object.keys(consumed).length ? `<div><h3>Il te faut</h3>${list(consumed)}</div>` : ''}
       </div>
-      <p class="note">L'XP par action baisse entre les niveaux 30 et 80 (×${D.pacing.floor_factor} à partir de 80). Le rythme est recalculé à chaque niveau.</p>
+      <p class="note">${t2("L'XP par action baisse entre les niveaux 30 et 80 (×{f} à partir de 80). Le rythme est recalculé à chaque niveau.", { f: D.pacing.floor_factor })}</p>
       ${mx ? queueHtml(mx) + chainHtml(mx) : ''}`;
     if (mx) wireQueue($('#r-prog'), run);
   }
@@ -720,21 +941,21 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const rows = D.skills[sk].tasks.filter(t => all || t.l <= L).map(t => ({ t, r: rate(t, Math.max(L, t.l), B), lock: t.l > L }));
     const best = rows.filter(x => !x.lock).sort((a, b) => b.r.xph - a.r.xph)[0];
     const next = D.skills[sk].tasks.find(t => t.l > L);
-    const effTxt = e => [e.xp_pct ? `+${e.xp_pct} % XP` : '', e.speed_pct ? `+${e.speed_pct} % vitesse` : '', e.dmg_pct ? `+${e.dmg_pct} % dégâts` : ''].filter(Boolean).join(', ') + ` pendant ${N0(e.actions)} actions`;
+    const effTxt = e => [e.xp_pct ? t2("+{n} % XP", { n: e.xp_pct }) : '', e.speed_pct ? t2("+{n} % vitesse", { n: e.speed_pct }) : '', e.dmg_pct ? t2("+{n} % dégâts", { n: e.dmg_pct }) : ''].filter(Boolean).join(', ') + ` pendant ${N0(e.actions)} actions`;
     $('#r-task').innerHTML = `
       <div class="head">
-        ${hero('Meilleure tâche', best ? N0(best.r.xph) : '—', best ? `XP/h avec ${esc(T(best.t.n))}` : '')}
-        <div class="kpis">${kpi('Rythme au niv. ' + L, '×' + N2(pacing(L)))}${kpi('Prochain déblocage', next ? `${esc(T(next.n))} · ${next.l}` : 'tout est débloqué', true)}${kpi('Bonus', bonusLine(B, L), true)}</div>
+        ${hero(t('Meilleure tâche'), best ? N0(best.r.xph) : '—', best ? esc(t2("XP/h avec {n}", { n: T(best.t.n) })) : '')}
+        <div class="kpis">${kpi(t2('Rythme au niv. {lv}', { lv: L }), '×' + N2(pacing(L)))}${kpi(t('Prochain déblocage'), next ? `${esc(T(next.n))} · ${next.l}` : t('tout est débloqué'), true)}${kpi(t('Bonus'), bonusLine(B, L), true)}</div>
       </div>
       <div class="tbl"><table><thead><tr><th>Tâche</th><th class="n">Niv.</th><th class="n">XP / action</th><th class="n">Durée</th><th class="n">XP/h</th><th class="n">Objets/h</th></tr></thead><tbody>
       ${rows.map(({ t, r, lock }) => {
-        const sub = [t.site ? esc(T(t.site)) : '', t.in ? 'consomme ' + Object.entries(t.in).map(([n, q]) => `${N0(q * r.aph)} ${esc(T(n))}`).join(' + ') + ' par heure' : '', t.eff ? effTxt(t.eff) : '', t.h ? `soigne ${N0(t.h)} PV` : ''].filter(Boolean);
+        const sub = [t.site ? esc(T(t.site)) : '', t.in ? t2("consomme {quoi} par heure", { quoi: Object.entries(t.in).map(([n, q]) => `${N0(q * r.aph)} ${esc(T(n))}`).join(' + ') }) : '', t.eff ? effTxt(t.eff) : '', t.h ? t2("soigne {n} PV", { n: N0(t.h) }) : ''].filter(Boolean);
         return `<tr class="${lock ? 'locked' : (best && t === best.t ? 'best' : '')}">
         <td><span class="nm">${esc(T(t.n))}</span>${best && t === best.t ? '<span class="pill gold">meilleure</span>' : ''}${sub.length ? `<span class="sub">${sub.join(' · ')}</span>` : ''}</td>
         <td class="n">${t.l}</td><td class="n">${N1(r.xpa)}</td><td class="n">${N2(r.ts)} s</td><td class="n">${N0(r.xph)}</td><td class="n">${N0(r.iph)}</td></tr>`;
       }).join('')}
       </tbody></table></div>
-      ${D.skills[sk].gate && L > D.skills[sk].gate && !PREMIUM ? `<p class="warnbox"><b>Premium Charter requise</b> pour pratiquer ${esc(SK(sk))} au-delà du niveau ${D.skills[sk].gate}.</p>` : ''}
+      ${D.skills[sk].gate && L > D.skills[sk].gate && !PREMIUM ? `<p class="warnbox"><b>Premium Charter requise</b> ${esc(t2("pour pratiquer {sk} au-delà du niveau {lv}.", { sk: SK(sk), lv: D.skills[sk].gate }))}</p>` : ''}
       ${D.skills[sk].cat === 'signature' ? '<p class="note"><b>Fouille :</b> les sites tournent chaque semaine, ils ne sont pas tous ouverts en même temps.</p>' : ''}
       ${all ? '<p class="note">Les tâches verrouillées sont calculées au niveau où elles se débloquent.</p>' : ''}`;
   }
@@ -750,7 +971,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   let view = store.get('cbView', 'monsters');
   $('#cb-hall').innerHTML = hallOpts;
   $('#cb-pot').innerHTML = '<option value="0">Aucune</option>' + potions.filter(x => x.eff.dmg_pct).map(x => `<option value="${x.eff.dmg_pct}">${esc(T(x.n))} · +${x.eff.dmg_pct} %</option>`).join('');
-  $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(T(n))} · ${N0(h)} PV</option>`).join('');
+  $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(t2("{n} · {h} PV", { n: T(n), h: N0(h) }))}</option>`).join('');
   for (const sel of f.querySelectorAll('select[data-slot]')) {
     const items = EQ.filter(e => e.slot === sel.dataset.slot).sort((a, b) => a.wield_req - b.wield_req);
     sel.innerHTML = '<option value="">Rien</option>' + items.map(e => `<option value="${esc(e.n)}">${esc(T(e.n))} · ${e.guard}</option>`).join('');
@@ -758,7 +979,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   function fillWeapons() {
     const st = $('#cb-style').value, prev = $('#cb-wpn').value;
     const w = EQ.filter(e => e.slot === 'weapon' && e.style === st).sort((a, b) => a.wield_req - b.wield_req || a.bonus - b.bonus);
-    $('#cb-wpn').innerHTML = '<option value="">Mains nues</option>' + w.map(e => `<option value="${esc(e.n)}">${esc(T(e.n))} · +${e.bonus}${needLv(e.n, e) > 1 ? ` · niv. ${e.wield_req}` : ''}</option>`).join('');
+    $('#cb-wpn').innerHTML = '<option value="">Mains nues</option>' + w.map(e => `<option value="${esc(e.n)}">${esc(t2("{n} · +{b}", { n: T(e.n), b: e.bonus }) + (needLv(e.n, e) > 1 ? t2(" · niv. {lv}", { lv: e.wield_req }) : ''))}</option>`).join('');
     if (w.some(e => e.n === prev)) $('#cb-wpn').value = prev;
   }
   fillWeapons();
@@ -816,36 +1037,36 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       const mult = r.tier ? D.btiers.mult[r.tier] : 1;
       const hcCls = r.fs.hc >= 0.75 ? '' : r.fs.hc >= 0.55 ? 'warn' : 'bad';
       const tags = [
-        r.m.tier === 'slaying' ? '<span class="pill rare">Massacre</span>' : '',
+        r.m.tier === 'slaying' ? `<span class="pill rare">${t('Massacre')}</span>` : '',
         r.fs.weak ? '<span class="pill good">faiblesse</span>' : '',
         r.fs.tuned ? '<span class="pill good">arme accordée</span>' : '',
-        r.tier ? `<span class="pill ${r.tier === 'great' ? 'good' : r.tier === 'decent' ? 'warn' : 'bad'}">butin ×${D.btiers.mult[r.tier]}</span>` : '',
+        r.tier ? `<span class="pill ${r.tier === 'great' ? 'good' : r.tier === 'decent' ? 'warn' : 'bad'}">${t2("butin ×{m}", { m: D.btiers.mult[r.tier] })}</span>` : '',
         r.m.mh >= hpMax ? '<span class="pill bad">frappe ≥ tes PV</span>' : '',
-        best && r === best ? '<span class="pill gold">meilleure XP</span>' : '',
+        best && r === best ? `<span class="pill gold">${t('meilleure XP')}</span>` : '',
       ].join('');
       const loot = r.m.loot.filter(([, p]) => p > 0).map(([n, p]) => `${N1(p * mult * r.kph)} ${esc(T(n))}`);
       if (r.boss && r.m.weapons) loot.push(`${N2(r.m.wdrop * mult * r.kph)} arme`, `${N1(r.kph)} clés`);
-      const sub = [r.m.weak ? 'faible au ' + DMG(r.m.weak) : '', loot.length ? loot.join(', ') + ' par heure' : ''].filter(Boolean).join(' · ');
+      const sub = [r.m.weak ? t2("faible au {d}", { d: DMG(r.m.weak) }) : '', loot.length ? t2("{l} par heure", { l: loot.join(', ') }) : ''].filter(Boolean).join(' · ');
       return `<tr class="${r.lock ? 'locked' : (best && r === best ? 'best' : '')}">
         <td><span class="nm">${esc(T(r.m.n))}</span>${tags}<span class="sub">${sub}</span></td>
         <td class="n">${r.m.req}</td>
         <td class="n"><span class="hb"><i class="${hcCls}" style="width:${Math.round(r.fs.hc * 100)}%"></i></span>${pct(r.fs.hc)}</td>
         <td class="n">${N1(r.fs.killS)} s</td><td class="n">${N0(r.kph)}</td>
-        <td class="n">${N0(r.xph)}${r.slay ? `<span class="sub">+${N0(r.slay)} Massacre</span>` : ''}</td>
-        <td class="n">${N1(r.foodH / heal)}<span class="sub">${N0(r.foodH)} PV</span></td></tr>`;
+        <td class="n">${N0(r.xph)}${r.slay ? `<span class="sub">${t2("+{n} Massacre", { n: N0(r.slay) })}</span>` : ''}</td>
+        <td class="n">${N1(r.foodH / heal)}<span class="sub">${t2("{n} PV", { n: N0(r.foodH) })}</span></td></tr>`;
     };
     $('#r-cb').innerHTML = `
       <div class="head">
-        ${hero('Meilleure cible', best ? N0(best.xph + best.slay) : '—', best ? `XP/h sur ${esc(T(best.m.n))}` : '')}
-        <div class="kpis">${kpi('Arme', w ? `${esc(T(wn))} · +${o.bonus}` : 'Mains nues', true)}${kpi('Coup max', best ? best.fs.mh : '—')}${kpi('Garde', `${guard} <span style="font-weight:400;color:var(--dim);font-size:12px">−${N0(100 - 10000 / (100 + guard))} % dégâts</span>`)}${kpi('PV max', hpMax)}</div>
+        ${hero('Meilleure cible', best ? N0(best.xph + best.slay) : '—', best ? esc(t2("XP/h sur {n}", { n: T(best.m.n) })) : '')}
+        <div class="kpis">${kpi(t('Arme'), w ? esc(t2("{n} · +{b}", { n: T(wn), b: o.bonus })) : t('Mains nues'), true)}${kpi(t('Coup max'), best ? best.fs.mh : '—')}${kpi(t('Garde'), `${guard} <span style="font-weight:400;color:var(--dim);font-size:12px">${t2("−{n} % dégâts", { n: N0(100 - 10000 / (100 + guard)) })}</span>`)}${kpi(t('PV max'), hpMax)}</div>
       </div>
-      ${w && needLv(wn, w) > L ? `<p class="warnbox">Cette arme demande le niveau ${w.wield_req} en ${esc(SK(st))}.</p>` : ''}
+      ${w && needLv(wn, w) > L ? `<p class="warnbox">${esc(t2("Cette arme demande le niveau {lv} en {sk}.", { lv: w.wield_req, sk: SK(st) }))}</p>` : ''}
       <div>
         <div class="seg" role="group" aria-label="Cibles"><button type="button" data-v="monsters" aria-pressed="${view === 'monsters'}">Monstres</button><button type="button" data-v="bosses" aria-pressed="${view === 'bosses'}">Boss</button></div>
       </div>
       <div class="tbl"><table><thead><tr><th>Cible</th><th class="n">Niv.</th><th class="n">Touche</th><th class="n">Par kill</th><th class="n">Kills/h</th><th class="n">XP/h</th><th class="n">${esc(T(foodN))}/h</th></tr></thead>
       <tbody>${rows.map(line).join('')}</tbody></table></div>
-      <p class="note">Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.${view === 'bosses' ? ` Chaque boss coûte 1 ${esc(T('Vault Key'))}. Butin ×${D.btiers.mult.decent} à partir de ${pct(D.btiers.thresholds.decent)} de touche, ×${D.btiers.mult.great} à partir de ${pct(D.btiers.thresholds.great)}.` : ` Les monstres Massacre donnent aussi ${pct(D.pacing.slaying_share)} de leur XP en Massacre.`}</p>`;
+      <p class="note">${t("Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.")}${view === 'bosses' ? ` ${t2("Chaque boss coûte 1 {k}. Butin ×{m1} à partir de {p1} de touche, ×{m2} à partir de {p2}.", { k: esc(T('Vault Key')), m1: D.btiers.mult.decent, p1: pct(D.btiers.thresholds.decent), m2: D.btiers.mult.great, p2: pct(D.btiers.thresholds.great) })}` : ` ${t2("Les monstres Massacre donnent aussi {p} de leur XP en Massacre.", { p: pct(D.pacing.slaying_share) })}`}</p>`;
     $('#r-cb .seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; store.set('cbView', view); run(); });
   }
   f.addEventListener('input', e => {
@@ -861,7 +1082,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const f = $('#f-mat');
   const craftable = Object.values(prod).filter(p => p.t.in).sort((a, b) => SK(a.sk).localeCompare(SK(b.sk)) || a.t.l - b.t.l);
   let grp = '';
-  $('#mt-item').innerHTML = craftable.map(p => { const g = p.sk !== grp ? `${grp ? '</optgroup>' : ''}<optgroup label="${esc(SK(p.sk))}">` : ''; grp = p.sk; return g + `<option value="${esc(p.t.n)}">${esc(T(p.t.n))} · niv. ${p.t.l}</option>`; }).join('') + '</optgroup>';
+  $('#mt-item').innerHTML = craftable.map(p => { const g = p.sk !== grp ? `${grp ? '</optgroup>' : ''}<optgroup label="${esc(SK(p.sk))}">` : ''; grp = p.sk; return g + `<option value="${esc(p.t.n)}">${esc(t2("{n} · niv. {lv}", { n: T(p.t.n), lv: p.t.l }))}</option>`; }).join('') + '</optgroup>';
   const save = persist(f, 'mat');
   /* The build list: [{n, q}] plain items, or [{n, lv}] a tool to bring from zero to Lv lv (q = Lv1 copies). */
   const toolLv = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
@@ -876,7 +1097,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const bases = D.tools.filter(t => t.lv === 1);
   const tiers = [...new Map(bases.map(t => [t.tier, t.ul])).entries()].sort((a, b) => a[1] - b[1]);
   const TR = t => ({ Bronze: 'Bronze', Iron: 'Fer', Steel: 'Acier', Platinum: 'Platine', Starfall: 'Astrechute', Titanium: 'Titane', Astral: 'Astral', Voidsteel: 'Acier du vide', Orichalcum: 'Orichalque' })[t] || t;
-  $('#mt-tier').innerHTML = tiers.map(([t, ul]) => `<option value="${esc(t)}">${esc(TR(t))} · niv. ${ul}</option>`).join('');
+  $('#mt-tier').innerHTML = tiers.map(([t, ul]) => `<option value="${esc(t)}">${esc(t2("{n} · niv. {lv}", { n: TR(t), lv: ul }))}</option>`).join('');
   const svm = store.get('mat', {});
   if (svm['mt-tier'] && tiers.some(([t]) => t === svm['mt-tier'])) $('#mt-tier').value = svm['mt-tier'];
   if (svm['mt-tlv']) $('#mt-tlv').value = svm['mt-tlv'];
@@ -894,15 +1115,15 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const x = expand(LIST.map(e => [e.n, qOf(e)]), sp, STOCK);
     const worth = LIST.reduce((a, e) => a + (D.worth[e.n] || 0) * qOf(e), 0);
     const one = LIST.length === 1 && !LIST[0].lv;
-    const ups = LIST.filter(e => e.lv > 1).map(e => `Écran Outils : améliore ${T(e.n)} jusqu'à Lv${e.lv}`);
+    const ups = LIST.filter(e => e.lv > 1).map(e => t2("Écran Outils : améliore {n} jusqu'à Lv{lv}", { n: T(e.n), lv: e.lv }));
     $('#r-mat').innerHTML = `
       <div class="head">
-        ${hero(one ? `${N0(LIST[0].q)} × ${esc(T(LIST[0].n))}` : `Liste de ${N0(LIST.length)} objets`, dur(x.totalS), 'de travail en tout, compétences à la suite')}
-        <div class="kpis">${kpi('Ressources de base', Object.keys(x.raw).length)}${kpi('Étapes', x.order.length)}${worth ? kpi('Valeur de raid', N0(worth)) : ''}</div>
+        ${hero(one ? `${N0(LIST[0].q)} × ${esc(T(LIST[0].n))}` : t2("Liste de {n} objets", { n: N0(LIST.length) }), dur(x.totalS), t('de travail en tout, compétences à la suite'))}
+        <div class="kpis">${kpi(t('Ressources de base'), Object.keys(x.raw).length)}${kpi(t('Étapes'), x.order.length)}${worth ? kpi(t('Valeur de raid'), N0(worth)) : ''}</div>
       </div>
       <h3>Ma liste</h3>
       <div class="tbl"><table class="mlist"><thead><tr><th>Objet</th><th class="n">Quantité</th><th></th></tr></thead><tbody>
-      ${LIST.map((e, i) => `<tr data-i="${i}"><td><span class="nm">${esc(T(e.n))}</span>${e.lv ? `<span class="sub">jusqu'à Lv${e.lv} · ${N0(qOf(e))} copies Lv1</span>` : ''}</td>
+      ${LIST.map((e, i) => `<tr data-i="${i}"><td><span class="nm">${esc(T(e.n))}</span>${e.lv ? `<span class="sub">${t2("jusqu'à Lv{lv} · {q} copies Lv1", { lv: e.lv, q: N0(qOf(e)) })}</span>` : ''}</td>
         <td class="n mid">${e.lv ? `<select class="lv" aria-label="Niveau visé pour ${esc(T(e.n))}">${[1, 2, 3, 4, 5].map(l => `<option${l === e.lv ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<input class="q" type="number" min="1" value="${e.q}" aria-label="Quantité de ${esc(T(e.n))}">`}</td>
         <td class="mid"><button type="button" class="mini rm" aria-label="Retirer ${esc(T(e.n))}">Retirer</button></td></tr>`).join('')}
       </tbody></table></div>
@@ -933,7 +1154,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   function fillTiers() {
     const prev = $('#tl-tier').value;
     const bases = D.tools.filter(t => t.sk === $('#tl-skill').value && t.lv === 1);
-    $('#tl-tier').innerHTML = bases.map(t => `<option value="${esc(t.n)}">${esc(T(t.n))} · niv. ${t.ul}</option>`).join('');
+    $('#tl-tier').innerHTML = bases.map(t => `<option value="${esc(t.n)}">${esc(t2("{n} · niv. {lv}", { n: T(t.n), lv: t.ul }))}</option>`).join('');
     // Same tier across skills: keep it when switching axe -> pickaxe.
     const prevTier = D.tools.find(t => t.n === prev)?.tier;
     const same = bases.find(t => t.tier === prevTier);
@@ -979,23 +1200,23 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const gateLv = levels(base)[0].gate;
     const calc = `
       <div class="head">
-        ${hero(esc(T(target.n)), dur(x.totalS), `de travail · +${N2(target.sp)} % de vitesse en ${esc(SK(sk))}`)}
-        <div class="kpis">${kpi('Outils Lv1 à fabriquer', N0(totalCopies))}${kpi('Ressources de base', Object.keys(x.raw).length)}${kpi('Paliers', steps.length)}</div>
+        ${hero(esc(T(target.n)), dur(x.totalS), t2("de travail · +{p} % de vitesse en {sk}", { p: N2(target.sp), sk: esc(SK(sk)) }))}
+        <div class="kpis">${kpi(t('Outils Lv1 à fabriquer'), N0(totalCopies))}${kpi(t('Ressources de base'), Object.keys(x.raw).length)}${kpi(t('Paliers'), steps.length)}</div>
       </div>
       ${have >= goal ? '<p class="warnbox">Tu as déjà ce niveau.</p>' : ''}
       ${gateLv && goal >= 2 && have < 2 && $('#tl-gate').checked ? `<p class="note">Compté comme déjà possédé : <b>${esc(T(gateLv))}</b> (consommé au passage Lv1 → Lv2).</p>` : ''}
-      ${queueHtml(x, steps.filter(s => s.goal > Math.max(1, s.have)).map(s => `Écran Outils : améliore ${T(s.base)} jusqu'à Lv${s.goal}`))}
+      ${queueHtml(x, steps.filter(s => s.goal > Math.max(1, s.have)).map(s => t2("Écran Outils : améliore {n} jusqu'à Lv{lv}", { n: T(s.base), lv: s.goal })))}
       ${chainHtml(x)}`;
     const top = list.reduce((m, t) => t.sp > m.sp ? t : m, list[0]);
     let body = '';
     for (const tier of tiers) {
       const lv = list.filter(t => t.tier === tier).sort((a, b) => a.lv - b.lv);
       let copies = 1;
-      body += `<tr><td colspan="4" style="padding-top:16px;border-bottom-color:var(--line2)"><span class="nm">${esc(tier)}</span> <span style="color:var(--faint)">· niveau ${lv[0].ul}</span></td></tr>`;
-      body += lv.map(t => { const c = copies; if (t.mc) copies += t.mc; return `<tr><td>${esc(T(t.n))}${t.gate ? `<span class="sub">consomme aussi ${esc(T(t.gate))}</span>` : ''}</td><td class="n">+${N2(t.sp)} %</td><td class="n">${t.mc ? N0(t.mc) : '—'}</td><td class="n">${N0(c)}</td></tr>`; }).join('');
+      body += `<tr><td colspan="4" style="padding-top:16px;border-bottom-color:var(--line2)"><span class="nm">${esc(tier)}</span> <span style="color:var(--faint)">${t2("· niveau {lv}", { lv: lv[0].ul })}</span></td></tr>`;
+      body += lv.map(t => { const c = copies; if (t.mc) copies += t.mc; return `<tr><td>${esc(T(t.n))}${t.gate ? `<span class="sub">${esc(t2("consomme aussi {n}", { n: T(t.gate) }))}</span>` : ''}</td><td class="n">+${N2(t.sp)} %</td><td class="n">${t.mc ? N0(t.mc) : '—'}</td><td class="n">${N0(c)}</td></tr>`; }).join('');
     }
     $('#r-tool').innerHTML = calc + `
-      <details class="adv"><summary class="lbl">Tous les outils de ${esc(SK(sk))} · meilleur +${N2(top.sp)} %</summary>
+      <details class="adv"><summary class="lbl">${esc(t2("Tous les outils de {sk} · meilleur +{p} %", { sk: SK(sk), p: N2(top.sp) }))}</summary>
       <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Outil</th><th class="n">Vitesse</th><th class="n">Copies pour monter</th><th class="n">Lv1 au total</th></tr></thead><tbody>${body}</tbody></table></div>
       <p class="note" style="margin-top:8px">« Lv1 au total » : copies Lv1 pour atteindre ce niveau en partant de zéro, sans compter le palier d'avant.</p></details>`;
     wireQueue($('#r-tool'), run);
@@ -1029,8 +1250,8 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     }
     $('#r-xp').innerHTML = `
       <div class="head">
-        ${hero(`${esc(SK(sk))} 1 → ${CAP}`, dur(cum), 'meilleure tâche, 24 h/24')}
-        <div class="kpis">${kpi('1 → 99', dur(to99))}${kpi('XP niv. ' + CAP, N0(xpFor(CAP)))}${kpi('Bonus', bonusLine(B, 1) + (B.autoTool ? ' + outil auto' : ''), true)}</div>
+        ${hero(`${esc(SK(sk))} 1 → ${CAP}`, dur(cum), t('meilleure tâche, 24 h/24'))}
+        <div class="kpis">${kpi('1 → 99', dur(to99))}${kpi(t2('XP niv. {lv}', { lv: CAP }), N0(xpFor(CAP)))}${kpi(t('Bonus'), bonusLine(B, 1) + (B.autoTool ? ' + ' + t('outil auto') : ''), true)}</div>
       </div>
       <div class="tbl" style="max-height:72vh"><table><thead><tr><th class="n" style="text-align:left">Niv.</th><th class="n">XP totale</th><th class="n">Vers le suivant</th><th class="n">Rythme</th><th>Meilleure tâche</th><th class="n">Durée</th><th class="n">Cumul depuis 1</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
@@ -1063,7 +1284,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     shots.forEach((s, i) => {
       const fig = document.createElement('figure');
       const img = document.createElement('img'); img.src = s.url; img.alt = 'Capture ' + (i + 1);
-      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Retirer la capture ' + (i + 1));
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = '×'; rm.setAttribute('aria-label', t2('Retirer la capture {n}', { n: i + 1 }));
       rm.onclick = () => { URL.revokeObjectURL(s.url); shots.splice(i, 1); renderShots(); };
       fig.append(img, rm); $('#inv-thumbs').append(fig);
     });
@@ -1082,7 +1303,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     box.innerHTML = `<h3>Lu sur tes captures · ${N0(found.length)} objets</h3>
       <p class="note">Vérifie les quantités avant d'appliquer.${unk ? ` ${unk} nom${unk > 1 ? 's' : ''} non reconnu${unk > 1 ? 's' : ''} : choisis l'objet ou laisse « ignorer ».` : ''}</p>
       <div class="tbl inv-tbl"><table><thead><tr><th>Lu</th><th>Objet</th><th class="n">Quantité</th></tr></thead><tbody>
-      ${found.map((r, i) => `<tr class="${r.n ? '' : 'unk'}" data-i="${i}"><td>${esc(r.raw)}</td><td><select class="it" aria-label="Objet pour ${esc(r.raw)}">${itemOpts(r.n)}</select></td><td class="n"><input class="q" type="number" min="0" value="${r.q}" aria-label="Quantité de ${esc(r.raw)}"></td></tr>`).join('')}
+      ${found.map((r, i) => `<tr class="${r.n ? '' : 'unk'}" data-i="${i}"><td>${esc(r.raw)}</td><td><select class="it" aria-label="${esc(t2('Objet pour {n}', { n: r.raw }))}">${itemOpts(r.n)}</select></td><td class="n"><input class="q" type="number" min="0" value="${r.q}" aria-label="${esc(t2('Quantité de {n}', { n: r.raw }))}"></td></tr>`).join('')}
       </tbody></table></div>
       <div class="qbtns" style="margin-top:10px"><button type="button" class="btn" id="inv-replace">Remplacer mon stock</button><button type="button" class="btn" id="inv-add">Ajouter à mon stock</button><button type="button" class="mini" id="inv-cancel">Annuler</button></div>`;
     box.querySelectorAll('tr[data-i]').forEach(tr => {
@@ -1094,7 +1315,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       if (replace) STOCK = {};
       for (const r of found) if (r.n && r.q > 0) STOCK[r.n] = (STOCK[r.n] || 0) + r.q;
       found = null; shots.forEach(s => URL.revokeObjectURL(s.url)); shots = [];
-      renderShots(); renderReview(); status('Stock mis à jour.'); changed();
+      renderShots(); renderReview(); status(t('Stock mis à jour.')); changed();
     };
     $('#inv-replace').onclick = () => apply(true);
     $('#inv-add').onclick = () => apply(false);
@@ -1105,7 +1326,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const box = $('#inv-cur');
     const rows = Object.entries(STOCK).sort((a, b) => T(a[0]).localeCompare(T(b[0]), 'fr'));
     if (!rows.length) { box.innerHTML = '<h3>Mon stock actuel</h3><p class="note">Vide pour l\'instant.</p>'; return; }
-    box.innerHTML = `<h3>Mon stock actuel · ${N0(rows.length)} objets</h3>
+    box.innerHTML = `<h3>${t2("Mon stock actuel · {n} objets", { n: N0(rows.length) })}</h3>
       <div class="tbl inv-tbl"><table><tbody>${rows.map(([n, q]) => `<tr data-n="${esc(n)}"><td><span class="nm">${esc(T(n))}</span></td><td class="n"><input class="q" type="number" min="0" value="${q}" aria-label="Stock de ${esc(T(n))}"></td></tr>`).join('')}</tbody></table></div>
       <div class="qbtns" style="margin-top:10px"><button type="button" class="btn" id="inv-clear">Vider mon stock</button></div>`;
     box.querySelectorAll('tr[data-n]').forEach(tr => {
@@ -1124,7 +1345,7 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
 
   async function read() {
     if (!sample || !shots.length) return;
-    $('#inv-read').disabled = true; status('Lecture en cours… (souvent 20 à 60 s)');
+    $('#inv-read').disabled = true; status(t('Lecture en cours… (souvent 20 à 60 s)'));
     const all = new Map();
     try {
       for (let i = 0; i < shots.length; i += maxCount) {
@@ -1147,7 +1368,7 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
         invalid_json: 'La réponse n\'était pas lisible. Réessaie, idéalement avec une capture plus serrée.', session_expired: 'Ta session claude.ai a expiré : reconnecte-toi.',
         images_unavailable: 'L\'envoi d\'images n\'est pas disponible ici.', refused: 'Claude n\'a pas pu traiter ces images.',
       }[e?.code] || 'La lecture a échoué. Réessaie.';
-      status(msg);
+      status(t(msg));
       if (['not_granted', 'sampling_disabled', 'images_unavailable'].includes(e?.code)) { $('#inv-ai').hidden = true; $('#inv-noai').hidden = false; }
     } finally { $('#inv-read').disabled = !shots.length; }
   }
@@ -1180,46 +1401,46 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
 {
   const f = $('#f-obj');
   $('#ob-skill').innerHTML = '<option value="">Toutes</option>' + skillOpts(Object.keys(D.skills));
-  const CAT = { gather: 'Récolte', craft: 'Fabrication', weapon: 'Arme', armor: 'Armure', tool: 'Outil', loot: 'Butin' };
-  const SLOT = { head: 'tête', body: 'torse', legs: 'jambes', shield: 'bouclier' };
-  const RAR = r => (D.fr.rarity && D.fr.rarity[r]) || r || '';
+  const CAT = { gather: t('Récolte'), craft: t('Fabrication'), weapon: t('Arme'), armor: t('Armure'), tool: t('Outil'), loot: t('Butin') };
+  const SLOT = { head: t('tête'), body: t('torse'), legs: t('jambes'), shield: t('bouclier') };
+  const RAR = r => (LANG === 'fr' ? (D.fr.rarity && D.fr.rarity[r]) : r) || r || '';
   const frac = p => p > 0 ? '1/' + N0(1 / p) : '';
   const ITEMS = new Map();
   const add = (n, o) => { if (!ITEMS.has(n)) ITEMS.set(n, { n, use: [], ...o }); return ITEMS.get(n); };
   for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) {
-    const it = add(t.n, { lv: t.l, cat: t.in ? 'craft' : 'gather', sk, how: `${SK(sk)} niv. ${t.l}${t.in ? ' · ' + Object.entries(t.in).map(([i, q]) => `${q} ${T(i)}`).join(' + ') : ''}${t.site ? ' · ' + T(t.site) : ''}` });
-    if (t.eff) it.use.push([t.eff.xp_pct ? `+${t.eff.xp_pct} % XP` : '', t.eff.speed_pct ? `+${t.eff.speed_pct} % vitesse` : '', t.eff.dmg_pct ? `+${t.eff.dmg_pct} % dégâts` : ''].filter(Boolean).join(', ') + ` pendant ${N0(t.eff.actions)} actions`);
+    const it = add(t.n, { lv: t.l, cat: t.in ? 'craft' : 'gather', sk, how: `${t2("{sk} niv. {lv}", { sk: SK(sk), lv: t.l })}${t.in ? ' · ' + Object.entries(t.in).map(([i, q]) => `${q} ${T(i)}`).join(' + ') : ''}${t.site ? ' · ' + T(t.site) : ''}` });
+    if (t.eff) it.use.push([t.eff.xp_pct ? t2("+{n} % XP", { n: t.eff.xp_pct }) : '', t.eff.speed_pct ? t2("+{n} % vitesse", { n: t.eff.speed_pct }) : '', t.eff.dmg_pct ? t2("+{n} % dégâts", { n: t.eff.dmg_pct }) : ''].filter(Boolean).join(', ') + ` pendant ${N0(t.eff.actions)} actions`);
   }
-  for (const [n, h] of Object.entries(D.food)) add(n, { lv: 1, cat: 'craft', how: '' }).use.push(`soigne ${N0(h)} PV`);
+  for (const [n, h] of Object.entries(D.food)) add(n, { lv: 1, cat: 'craft', how: '' }).use.push(t2('soigne {n} PV', { n: N0(h) }));
   for (const [n, e] of Object.entries(D.eq)) {
     const boss = D.bosses.find(b => (b.weapons || []).includes(n));
-    const it = add(n, { lv: boss ? boss.req : e.wield_req, how: boss ? `butin : ${T(boss.n)} (${frac(boss.wdrop / boss.weapons.length)} par boss)` : '' });
+    const it = add(n, { lv: boss ? boss.req : e.wield_req, how: boss ? t2("butin : {m} ({p} par boss)", { m: T(boss.n), p: frac(boss.wdrop / boss.weapons.length) }) : '' });
     it.cat = e.slot === 'weapon' ? 'weapon' : 'armor';
     if (!it.sk && e.style) it.sk = e.style;
     const req = needLv(n, e);
     it.use.push(e.slot === 'weapon'
-      ? `${SK(e.style)} +${e.bonus}${e.damage_type ? ' ' + DMG(e.damage_type) : ''} · ${req > 1 ? `porter : niv. ${req}` : 'sans niveau requis'}${e.tuned_vs ? ' · +30 % contre son boss' : ''}`
-      : `${SLOT[e.slot] || e.slot}, garde ${e.guard} · porter : niv. ${e.wield_req}`);
+      ? `${SK(e.style)} +${e.bonus}${e.damage_type ? ' ' + DMG(e.damage_type) : ''} · ${req > 1 ? t2("porter : niv. {lv}", { lv: req }) : t('sans niveau requis')}${e.tuned_vs ? ' · ' + t('+30 % contre son boss') : ''}`
+      : t2("{slot}, garde {g} · porter : niv. {lv}", { slot: SLOT[e.slot] || e.slot, g: e.guard, lv: e.wield_req }));
   }
   for (const t of D.tools) {
     const it = add(t.n, { lv: t.ul, how: t.lv > 1 ? `amélioration de ${T(t.base)} (écran Outils)` : '' });
     Object.assign(it, { cat: 'tool', up: t.lv > 1, sk: t.sk });
-    it.use.push(`+${N2(t.sp)} % vitesse en ${SK(t.sk)} · dès le niv. ${t.ul}`);
+    it.use.push(t2("+{p} % vitesse en {sk} · dès le niv. {lv}", { p: N2(t.sp), sk: SK(t.sk), lv: t.ul }));
   }
   for (const m of [...D.monsters, ...D.bosses]) {
     for (const [n, p] of m.loot || []) {
       const it = add(n, { lv: m.req, cat: 'loot', how: '' });
-      if (it.cat === 'loot') { it.lv = Math.min(it.lv, m.req); it.how = (it.how ? it.how + ', ' : 'butin : ') + `${T(m.n)} (${p >= 1 ? N1(p) : frac(p)} par victoire)`; }
+      if (it.cat === 'loot') { it.lv = Math.min(it.lv, m.req); it.how = (it.how ? it.how + ', ' : t('butin : ')) + t2('{m} ({p} par victoire)', { m: T(m.n), p: p >= 1 ? N1(p) : frac(p) }); }
     }
-    if (m.rare && !D.petList.some(p => p.n === m.rare[0])) { const it = add(m.rare[0], { lv: m.req, cat: 'loot', how: '' }); if (!it.how) it.how = `rare : ${T(m.n)} (${frac(m.rare[1])})`; }
+    if (m.rare && !D.petList.some(p => p.n === m.rare[0])) { const it = add(m.rare[0], { lv: m.req, cat: 'loot', how: '' }); if (!it.how) it.how = t2('rare : {m} ({p})', { m: T(m.n), p: frac(m.rare[1]) }); }
   }
-  const ALL = [...ITEMS.values()].sort((a, b) => a.lv - b.lv || CAT[a.cat].localeCompare(CAT[b.cat]) || T(a.n).localeCompare(T(b.n), 'fr'));
+  const ALL = [...ITEMS.values()].sort((a, b) => a.lv - b.lv || CAT[a.cat].localeCompare(CAT[b.cat]) || T(a.n).localeCompare(T(b.n), LOC));
 
-  const petHow = p => p.how === 'skill' ? `en entraînant ${SK(p.sk)} · environ ${N0(p.ref / p.c / 3600)} h de tâche par familier`
-    : p.how === 'diary' ? `journal ${(D.fr.diary && D.fr.diary[p.diary]) || p.diary}, palier Maître`
-    : `${T(p.src)} (niv. ${p.req}) · ${frac(p.ch)} ${p.how === 'boss' ? 'boss' : 'victoires'}`;
-  const petBonus = p => p.how === 'skill' ? `+${D.pets.skill.xp_pct} % XP en ${SK(p.sk)}`
-    : p.how === 'boss' ? `+${D.pets.boss.dmg_pct} % dégâts contre ${T(p.src)}` : '—';
+  const petHow = p => p.how === 'skill' ? t2('en entraînant {sk} · environ {h} h de tâche par familier', { sk: SK(p.sk), h: N0(p.ref / p.c / 3600) })
+    : p.how === 'diary' ? t2('journal {d}, palier Maître', { d: LANG === 'fr' ? ((D.fr.diary && D.fr.diary[p.diary]) || p.diary) : CAP1(p.diary) })
+    : t2('{src} (niv. {lv}) · {ch} {quoi}', { src: T(p.src), lv: p.req, ch: frac(p.ch), quoi: p.how === 'boss' ? t('boss') : t('victoires') });
+  const petBonus = p => p.how === 'skill' ? t2('+{n} % XP en {sk}', { n: D.pets.skill.xp_pct, sk: SK(p.sk) })
+    : p.how === 'boss' ? t2('+{n} % dégâts contre {src}', { n: D.pets.boss.dmg_pct, src: T(p.src) }) : '—';
   const petSk = p => p.sk || (p.how === 'boss' || p.how === 'monster' ? 'slaying' : '');
 
   const save = persist(f, 'obj');
@@ -1231,7 +1452,7 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
     const pets = D.petList.filter(p => (!cat || cat === 'pets') && (!sk || p.sk === sk || (!p.sk && sk === petSk(p))) && hit(p.n));
     let last = null;
     const rows = items.map(it => {
-      const head = it.lv !== last ? `<tr><th colspan="4" style="background:var(--sunk);color:var(--ink);padding-left:8px">Niveau ${it.lv}</th></tr>` : '';
+      const head = it.lv !== last ? `<tr><th colspan="4" style="background:var(--sunk);color:var(--ink);padding-left:8px">${t2("Niveau {lv}", { lv: it.lv })}</th></tr>` : '';
       last = it.lv;
       return head + `<tr><td><span class="nm">${esc(T(it.n))}</span>${T(it.n) !== it.n ? `<span class="sub">${esc(it.n)}</span>` : ''}</td>
         <td>${CAT[it.cat]}${it.sk && it.cat !== 'loot' ? `<span class="sub">${esc(SK(it.sk))}</span>` : ''}</td>
@@ -1239,8 +1460,8 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
     }).join('');
     $('#r-obj').innerHTML = `
       <div class="head">
-        ${hero('Objets trouvés', N0(items.length), `niveaux ${lo} à ${hi}`)}
-        <div class="kpis">${kpi('Familiers', `${pets.length} / ${D.petList.length}`)}${kpi('Objets dans le jeu', N0(ALL.filter(i => !i.up).length))}</div>
+        ${hero(t('Objets trouvés'), N0(items.length), t2('niveaux {lo} à {hi}', { lo, hi }))}
+        <div class="kpis">${kpi(t('Familiers'), `${pets.length} / ${D.petList.length}`)}${kpi(t('Objets dans le jeu'), N0(ALL.filter(i => !i.up).length))}</div>
       </div>
       ${pets.length ? `<div><h3>Familiers <span class="c">${pets.length}</span></h3>
       <div class="tbl"><table><thead><tr><th>Familier</th><th>Comment l'obtenir</th><th>Bonus quand il est actif</th><th>Rareté</th></tr></thead><tbody>
@@ -1265,6 +1486,44 @@ function show() {
 }
 window.addEventListener('hashchange', show);
 show();
+
+/* ---------- traduction du DOM ----------
+   Les textes écrits en dur dans le HTML, et ceux que le JS pose seuls dans leur
+   balise, sont traduits ici : on ne touche qu'aux chaînes présentes mot pour mot
+   dans DICT, donc un nom d'objet ou un nombre n'est jamais modifié par erreur. */
+function i18n(racine) {
+  if (LANG === 'fr') return;
+  const marche = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  const aTraduire = [];
+  for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+    const brut = n.nodeValue, net = brut.trim();
+    if (!net || !(net in DICT)) continue;
+    aTraduire.push([n, brut.replace(net, DICT[net])]);
+  }
+  for (const [n, v] of aTraduire) n.nodeValue = v;
+
+  const elems = racine.nodeType === 1 ? [racine, ...racine.querySelectorAll('*')] : [...racine.querySelectorAll('*')];
+  for (const el of elems)
+    for (const a of ['placeholder', 'aria-label', 'title']) {
+      const v = el.getAttribute?.(a);
+      if (v && v.trim() in DICT) el.setAttribute(a, DICT[v.trim()]);
+    }
+}
+i18n(document.body);
+new MutationObserver(muts => {
+  for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) i18n(n);
+}).observe(document.body, { childList: true, subtree: true });
+
+/* ---------- drapeaux ---------- */
+for (const b of document.querySelectorAll('#lang button')) {
+  const l = b.dataset.lang;
+  b.setAttribute('aria-pressed', String(l === LANG));
+  b.addEventListener('click', () => {
+    if (l === LANG) return;
+    store.set('lang', l);
+    location.reload();
+  });
+}
 })();
 </script>
 
