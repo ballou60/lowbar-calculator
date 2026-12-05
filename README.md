@@ -47,13 +47,25 @@ Pour publier à la main sans rien modifier : onglet **Actions** → *Publier sur
 
 ## Mettre à jour après un patch du jeu
 
-`data.json` reflète le jeu au 27/11/2026.
+`data.json` reflète le jeu au 05/12/2026 (jeu 1.0.21, fichier public `gamedata` 0.2-data).
 
 **Tu es prévenu automatiquement.** Chaque jour à 6 h 17 UTC, le workflow
 [surveiller-gamedata.yml](.github/workflows/surveiller-gamedata.yml) compare les données
 publiques du jeu à l'empreinte enregistrée dans [tools/gamedata.stamp.json](tools/gamedata.stamp.json).
 Si elles ont bougé, il ouvre une issue dans le dépôt (une seule à la fois, pas de spam) et
 enregistre la nouvelle empreinte. Il ne touche jamais à `data.json`.
+
+**Vérifier `data.json` à tout moment :**
+
+```powershell
+curl -s https://lowbar.westgames.no/gamedata -o gamedata.json
+node tools/verifier-data.mjs data.json gamedata.json
+```
+
+Le script recoupe plus de mille valeurs (table d'XP, tâches de chaque compétence, outils,
+équipement, monstres, boss, nourriture, homestead, clan) et affiche chaque écart. Les
+monstres sont comparés par nom : le jeu n'en publie qu'un échantillon, et ceux que nous
+avons en plus sont seulement signalés, pas comptés comme des erreurs.
 
 Ensuite, à faire :
 
