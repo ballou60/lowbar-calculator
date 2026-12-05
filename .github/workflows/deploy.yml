@@ -1,0 +1,48 @@
+name: Publier sur GitHub Pages
+
+# Chaque modification de la page ou des donnees met le site a jour, en une minute environ.
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - data.json
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul deploiement a la fois ; si deux arrivent coup sur coup, le dernier gagne.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verifier que data.json est lisible
+        run: |
+          node -e "const d=require('./data.json'); if(!d.meta?.version||!Array.isArray(d.xp)) throw new Error('data.json incomplet'); console.log('gamedata', d.meta.version, '-', d.xp.length, 'niveaux')"
+
+      - name: Rassembler les fichiers du site
+        run: |
+          mkdir -p _site
+          cp index.html data.json _site/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,11 @@
+# Fins de ligne normalisees dans le depot, quel que soit le systeme.
+* text=auto eol=lf
+
+# PowerShell reste en CRLF cote Windows.
+*.ps1 text eol=crlf
+
+# Binaires : jamais convertis.
+*.ico binary
+*.woff2 binary
+*.png binary
+*.exe binary

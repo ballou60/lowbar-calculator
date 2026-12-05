@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculateur Lowbar Legends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=VT323&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}body{margin:0;padding:0 16px}
+/* Layout: one sticky top bar (logo + tabs) over a quiet two-column workbench: settings rail left, one headline number then light tables right. Palette from the game's night-shift theme. */
+:root{
+  --bg:#f4f3ee; --surface:#fcfbf8; --sunk:#ecebe4; --line:#e0ddd2; --line2:#cfcbbd;
+  --ink:#1b202c; --dim:#6a7183; --faint:#9aa0ae;
+  --gold:#9a6a08; --gold-bg:#f3e6c4;
+  --good:#2f8a3e; --warn:#a8690f; --bad:#c23b3b; --rare:#1f7f72;
+  --f-display:'VT323','Courier New',monospace;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-num:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d0f14; --surface:#141820; --sunk:#1a1f2a; --line:#232a3a; --line2:#2f374b;
+  --ink:#e1e5ee; --dim:#8b93a7; --faint:#5f677b;
+  --gold:#e8b64c; --gold-bg:#2c2414;
+  --good:#6fce6f; --warn:#e0a95d; --bad:#ef5d5d; --rare:#8fe0d0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d0f14; --surface:#141820; --sunk:#1a1f2a; --line:#232a3a; --line2:#2f374b;
+  --ink:#e1e5ee; --dim:#8b93a7; --faint:#5f677b;
+  --gold:#e8b64c; --gold-bg:#2c2414;
+  --good:#6fce6f; --warn:#e0a95d; --bad:#ef5d5d; --rare:#8fe0d0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;padding-block:14px 0;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--f-display);font-size:28px;line-height:1;color:var(--gold);letter-spacing:.5px;white-space:nowrap;padding-bottom:12px}
+.logo small{font-family:var(--f-body);font-size:12px;color:var(--dim);letter-spacing:0;margin-left:6px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{color:var(--dim);text-decoration:none;font-weight:500;font-size:13.5px;padding:8px 12px 12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+
+/* workbench */
+section.pane{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px;padding-top:28px;align-items:start}
+@media (max-width:860px){section.pane{grid-template-columns:minmax(0,1fr);gap:24px}}
+aside.ctl{display:grid;gap:22px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
+@media (max-width:860px){aside.ctl{position:static}}
+.grp{display:grid;gap:10px}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fld{display:grid;gap:4px;font-size:12.5px;color:var(--dim)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;transition:border-color .15s}
+input:hover,select:hover{border-color:var(--line2)}
+input[type=number]{font-family:var(--f-num);font-size:13px}
+.chk{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--gold);margin:0}
+details.adv>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--faint);border-bottom:1.5px solid var(--faint);transform:rotate(45deg) translateY(-2px);margin-left:2px}
+details.adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+details.adv>.grp{margin-top:10px}
+.hint{font-size:12px;color:var(--faint);margin:0}
+.addrow{align-items:end}
+.mlist input.q,.mlist select.lv{width:92px;padding:4px 7px;text-align:right;font-size:12.5px}
+
+/* results */
+.res{display:grid;gap:26px;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 36px}
+.hero .k{font-size:12.5px;color:var(--dim)}
+.hero .v{font-family:var(--f-display);font-size:56px;line-height:.95;color:var(--gold);font-variant-numeric:tabular-nums}
+.hero .s{font-size:12.5px;color:var(--dim)}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 28px;padding-bottom:4px}
+.kpi{min-width:0}
+.kpi .k{font-size:12px;color:var(--dim)}
+.kpi .v{font-family:var(--f-num);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .v.t{font-family:var(--f-body);font-size:15px}
+h3{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink);display:flex;align-items:center;gap:10px}
+h3 .c{font-weight:400;color:var(--faint)}
+.tbl{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:11px;font-weight:600;color:var(--faint);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;padding-block:8px}
+td.n,th.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child,th:first-child{padding-left:2px}
+td:last-child,th:last-child{padding-right:2px}
+tbody tr:hover td{background:var(--sunk)}
+tr.best td{background:var(--gold-bg)}
+tr.best:hover td{background:var(--gold-bg)}
+tr.locked td{color:var(--faint)}
+.nm{font-weight:500;white-space:nowrap}
+.sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:1px;white-space:normal;max-width:52ch}
+tr.locked .sub{color:var(--faint)}
+.pill{display:inline-block;font-size:10.5px;font-weight:600;padding:0 7px;border-radius:99px;line-height:18px;vertical-align:1px;margin-left:4px;background:var(--sunk);color:var(--dim)}
+.pill.gold{background:var(--gold);color:var(--bg)}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.rare{color:var(--rare)}
+.hb{display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--sunk);vertical-align:middle;margin-right:8px;overflow:hidden}
+.hb i{display:block;height:100%;background:var(--good)}
+.hb i.warn{background:var(--warn)}.hb i.bad{background:var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px}
+.list{display:grid;border-top:1px solid var(--line)}
+.list div{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.list b{font-family:var(--f-num);font-weight:500;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--dim);max-width:72ch;margin:0}
+.note b{color:var(--ink);font-weight:600}
+.warnbox{font-size:13px;color:var(--warn);margin:0}
+.seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;font-weight:500;border:0;background:transparent;color:var(--dim);padding:5px 14px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.empty{padding:28px 0;color:var(--dim)}
+/* searchable select */
+.cb{position:relative}
+.cb input{padding-right:30px;text-overflow:ellipsis}
+.cb::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.cb-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);border:1px solid var(--line2);border-radius:8px;max-height:300px;overflow:auto;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:4px}
+.cb-opt{padding:6px 9px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink)}
+.cb-opt.act{background:var(--sunk)}
+.cb-opt.sel{color:var(--gold);font-weight:600}
+.cb-opt.dis{color:var(--faint);cursor:default}
+.cb-grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:8px 9px 2px}
+.cb-none{padding:9px;color:var(--faint);font-size:13px}
+/* queue plan */
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.qhead h3{margin:0}
+.btn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.qn{color:var(--faint);font-family:var(--f-num);width:28px}
+.stop{font-family:var(--f-num);font-weight:600;color:var(--gold);white-space:nowrap}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+input.stk{width:92px;padding:4px 7px;text-align:right;font-size:12.5px}
+.mini{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line2);background:var(--surface);color:var(--dim);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.mini:hover{border-color:var(--good);color:var(--good)}
+tr.done td{color:var(--faint)}
+tr.done .nm{text-decoration:line-through}
+td.mid{vertical-align:middle}
+textarea.qtxt{width:100%;min-height:140px;font-family:var(--f-num);font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:10px;margin-top:10px}
+footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);display:grid;gap:4px}
+.invbtn{margin:0 0 10px auto}
+#inv-count:not(:empty){margin-left:6px;font-family:var(--f-num);color:var(--gold)}
+dialog#inv{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:20px}
+dialog#inv::backdrop{background:rgba(0,0,0,.55)}
+.inv-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.inv-head h2{margin:0;font-family:var(--f-display);font-size:28px;font-weight:400;color:var(--gold)}
+.drop{border:1.5px dashed var(--line2);border-radius:10px;padding:22px 14px;text-align:center;color:var(--dim);font-size:13.5px;line-height:2;margin:10px 0}
+.drop:focus,.drop.over{outline:none;border-color:var(--gold);color:var(--ink)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.thumbs figure{position:relative;margin:0}
+.thumbs img{height:84px;border-radius:6px;border:1px solid var(--line);display:block}
+.thumbs button{position:absolute;top:3px;right:3px;padding:0 6px}
+#inv-review,#inv-cur{margin-top:16px}
+#inv-review h3,#inv-cur h3{font-size:14px;margin:0 0 8px}
+.inv-tbl input.q{width:110px;padding:4px 7px;text-align:right;font-size:12.5px}
+.inv-tbl select{padding:4px 7px;font-size:12.5px}
+.inv-tbl .unk td{color:var(--faint)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#prem-label{transition:color .15s}
+#prem-label:has(input:checked){color:var(--good);font-weight:600}
+#prem-label:has(input:not(:checked)){color:var(--faint)}
+</style>
+
+<div class="wrap">
+<header class="bar">
+  <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:12px">
+    <div class="logo" style="padding-bottom:0">Lowbar Legends<small>Calculateur</small></div>
+    <label class="chk" id="prem-label" style="font-size:11px"><input type="checkbox" id="prem-toggle"> Charter Premium</label>
+  </div>
+  <nav class="tabs" aria-label="Calculateurs">
+    <a href="#progression">Progression</a>
+    <a href="#taches">Tâches</a>
+    <a href="#combat">Combat</a>
+    <a href="#materiaux">Fabrication</a>
+    <a href="#outils">Outils</a>
+    <a href="#xp">Table d'XP</a>
+    <a href="#objets">Objets</a>
+  </nav>
+  <button type="button" class="btn invbtn" id="inv-open">Inventaire<span id="inv-count"></span></button>
+</header>
+
+<dialog id="inv" aria-labelledby="inv-h">
+  <div class="inv-head"><h2 id="inv-h">Mon inventaire</h2><button type="button" class="mini" id="inv-close" aria-label="Fermer">Fermer</button></div>
+  <div id="inv-noai" class="warnbox" hidden>La lecture des captures n'est pas disponible ici. Ouvre la page sur claude.ai en étant connecté, ou saisis ton stock directement dans les plans.</div>
+  <div id="inv-ai">
+    <p class="note">Fais une capture de ton coffre ou inventaire en jeu (Win + Maj + S), puis colle-la ici avec Ctrl + V. Tu peux en mettre plusieurs.</p>
+    <div class="drop" id="inv-drop" tabindex="0">Colle (Ctrl + V) ou dépose tes captures ici<br><label class="mini">ou choisis des fichiers<input type="file" id="inv-file" accept="image/*" multiple hidden></label></div>
+    <div class="thumbs" id="inv-thumbs"></div>
+    <div class="qbtns"><button type="button" class="btn" id="inv-read" disabled>Lire les captures</button><span class="note" id="inv-status" role="status"></span></div>
+  </div>
+  <div id="inv-review"></div>
+  <div id="inv-cur"></div>
+</dialog>
+
+<!-- PROGRESSION -->
+<section class="pane" id="p-progression" hidden>
+  <aside class="ctl" id="f-prog">
+    <div class="grp"><span class="lbl">Compétence</span>
+      <select id="pg-skill" aria-label="Compétence"></select>
+    </div>
+    <div class="grp"><span class="lbl">Objectif</span>
+      <div class="two">
+        <label class="fld">Niveau actuel<input id="pg-lvl" type="number" min="1" max="120" value="40"></label>
+        <label class="fld">Niveau visé<input id="pg-goal" type="number" min="2" max="120" value="60"></label>
+      </div>
+      <label class="fld">Tâche<select id="pg-task"></select></label>
+      <label class="fld">XP déjà faite dans le niveau<input id="pg-into" type="number" min="0" value="0"></label>
+    </div>
+    <div class="bonus-slot" data-for="pg"></div>
+    <div class="grp" id="pg-speed-wrap" hidden>
+      <span class="lbl">Vitesse de fabrication</span>
+      <label class="fld">Bonus de vitesse moyen (%)<input id="pg-speed" type="number" min="0" max="60" value="0"></label>
+      <p class="hint">Pour estimer la durée des étapes de craft en amont.</p>
+    </div>
+  </aside>
+  <div class="res" id="r-prog"></div>
+</section>
+
+<!-- TACHES -->
+<section class="pane" id="p-taches" hidden>
+  <aside class="ctl" id="f-task">
+    <div class="grp"><span class="lbl">Compétence</span>
+      <select id="tk-skill" aria-label="Compétence"></select>
+      <label class="fld">Ton niveau<input id="tk-lvl" type="number" min="1" max="120" value="40"></label>
+      <label class="chk"><input id="tk-all" type="checkbox"> Voir aussi les tâches verrouillées</label>
+    </div>
+    <div class="bonus-slot" data-for="tk"></div>
+  </aside>
+  <div class="res" id="r-task"></div>
+</section>
+
+<!-- COMBAT -->
+<section class="pane" id="p-combat" hidden>
+  <aside class="ctl" id="f-cb">
+    <div class="grp"><span class="lbl">Personnage</span>
+      <div class="two">
+        <label class="fld">Style<select id="cb-style"><option value="melee">Mêlée</option><option value="ranged">Distance</option><option value="magic">Magie</option></select></label>
+        <label class="fld">Niveau<input id="cb-lvl" type="number" min="1" max="120" value="60"></label>
+      </div>
+      <label class="fld">Niveau de Massacre<input id="cb-slay" type="number" min="1" max="120" value="50"></label>
+    </div>
+    <div class="grp"><span class="lbl">Équipement</span>
+      <label class="fld">Arme<select id="cb-wpn"></select></label>
+      <div class="two">
+        <label class="fld">Tête<select id="cb-head" data-slot="head"></select></label>
+        <label class="fld">Torse<select id="cb-body" data-slot="body"></select></label>
+        <label class="fld">Jambes<select id="cb-legs" data-slot="legs"></select></label>
+        <label class="fld">Bouclier<select id="cb-shield" data-slot="shield"></select></label>
+      </div>
+    </div>
+    <div class="grp"><span class="lbl">Consommables</span>
+      <label class="fld">Potion<select id="cb-pot"></select></label>
+      <label class="fld">Nourriture<select id="cb-food"></select></label>
+    </div>
+    <div class="grp"><span class="lbl">Clan</span>
+      <div class="two">
+        <label class="fld">Hall<select id="cb-hall"></select></label>
+        <label class="fld">Escouade<select id="cb-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
+      </div>
+      <label class="chk"><input id="cb-grounds" type="checkbox"> Terrains de chasse (réapparition ÷2)</label>
+    </div>
+    <details class="adv"><summary class="lbl">Avancé</summary><div class="grp">
+      <label class="fld">Bonus d'arme (après affûtage)<input id="cb-bonus" type="number" min="0" value="0"></label>
+      <label class="fld">Réduction de réapparition du journal (%)<input id="cb-resp" type="number" min="0" max="90" value="0"></label>
+    </div></details>
+  </aside>
+  <div class="res" id="r-cb"></div>
+</section>
+
+<!-- MATERIAUX -->
+<section class="pane" id="p-materiaux" hidden>
+  <aside class="ctl" id="f-mat">
+    <div class="grp"><span class="lbl">Ajouter un objet</span>
+      <select id="mt-item" aria-label="Objet à fabriquer"></select>
+      <div class="two addrow"><label class="fld">Quantité<input id="mt-qty" type="number" min="1" value="100"></label><button type="button" class="btn" id="mt-add">Ajouter</button></div>
+    </div>
+    <div class="grp"><span class="lbl">Ajouter tous les outils</span>
+      <div class="two">
+        <label class="fld">Palier<select id="mt-tier"></select></label>
+        <label class="fld">Jusqu'au niveau<select id="mt-tlv"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
+      </div>
+      <button type="button" class="btn" id="mt-addtools">Ajouter les 5 outils</button>
+      <p class="hint">Hache, pioche, canne, faucille et pelle, en partant de zéro. L'outil Lv5 du palier précédent, consommé au passage Lv1 → Lv2, n'est pas compté.</p>
+    </div>
+    <div class="grp"><span class="lbl">Vitesse</span>
+      <label class="fld">Bonus de vitesse moyen (%)<input id="mt-speed" type="number" min="0" max="60" value="0"></label>
+      <p class="hint">Le combustible du fourneau n'est pas compté.</p>
+    </div>
+  </aside>
+  <div class="res" id="r-mat"></div>
+</section>
+
+<!-- OUTILS -->
+<section class="pane" id="p-outils" hidden>
+  <aside class="ctl" id="f-tool">
+    <div class="grp"><span class="lbl">Outil</span>
+      <select id="tl-skill" aria-label="Compétence"></select>
+      <label class="fld">Palier<select id="tl-tier"></select></label>
+    </div>
+    <div class="grp"><span class="lbl">Objectif</span>
+      <div class="two">
+        <label class="fld">Je l'ai en<select id="tl-have"><option value="0">Je ne l'ai pas</option><option value="1">Lv1</option><option value="2">Lv2</option><option value="3">Lv3</option><option value="4">Lv4</option></select></label>
+        <label class="fld">Je veux<select id="tl-goal"><option value="1">Lv1</option><option value="2">Lv2</option><option value="3">Lv3</option><option value="4">Lv4</option><option value="5" selected>Lv5</option></select></label>
+      </div>
+      <label class="chk"><input id="tl-gate" type="checkbox" checked> J'ai déjà l'outil Lv5 du palier d'avant</label>
+      <p class="hint">Décoche pour compter toute la chaîne depuis le Bronze.</p>
+    </div>
+    <div class="grp"><span class="lbl">Vitesse</span>
+      <label class="fld">Bonus de vitesse moyen (%)<input id="tl-speed" type="number" min="0" max="60" value="0"></label>
+    </div>
+  </aside>
+  <div class="res" id="r-tool"></div>
+</section>
+
+<!-- XP -->
+<section class="pane" id="p-xp" hidden>
+  <aside class="ctl" id="f-xp">
+    <div class="grp"><span class="lbl">Compétence</span>
+      <select id="xp-skill" aria-label="Compétence"></select>
+      <p class="hint">Durées avec la meilleure tâche débloquée et tes bonus, en jouant 24 h/24.</p>
+    </div>
+    <div class="bonus-slot" data-for="xp"></div>
+  </aside>
+  <div class="res" id="r-xp"></div>
+</section>
+
+<!-- OBJETS -->
+<section class="pane" id="p-objets" hidden>
+  <aside class="ctl" id="f-obj">
+    <div class="grp"><span class="lbl">Rechercher</span>
+      <input id="ob-q" type="search" placeholder="Nom d'objet ou de familier…" aria-label="Rechercher un objet">
+    </div>
+    <div class="grp"><span class="lbl">Filtres</span>
+      <label class="fld">Type<select id="ob-cat">
+        <option value="">Tous les objets</option><option value="gather">Ressources récoltées</option><option value="craft">Objets fabriqués</option>
+        <option value="weapon">Armes</option><option value="armor">Armures</option><option value="tool">Outils</option><option value="loot">Butin de combat</option><option value="pets">Familiers seulement</option>
+      </select></label>
+      <label class="fld">Compétence<select id="ob-skill"></select></label>
+      <div class="two">
+        <label class="fld">Du niveau<input id="ob-min" type="number" min="1" max="120" value="1"></label>
+        <label class="fld">Au niveau<input id="ob-max" type="number" min="1" max="120" value="120"></label>
+      </div>
+      <label class="chk"><input id="ob-up" type="checkbox"> Montrer les améliorations d'outils (Lv2 à Lv5)</label>
+    </div>
+  </aside>
+  <div class="res" id="r-obj"></div>
+</section>
+
+<footer>
+  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 27/11/2026, à jour pour le jeu 1.0.19, noms tirés de la traduction française du client.</span>
+  <span>Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.</span>
+</footer>
+</div>
+
+<script>
+(async () => {
+const $ = (s, r = document) => r.querySelector(s);
+const nf0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const N0 = v => nf0.format(v), N1 = v => nf1.format(v), N2 = v => nf2.format(v);
+const pct = v => nf0.format(v * 100) + ' %';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function dur(s) {
+  if (!isFinite(s)) return '∞';
+  s = Math.round(s);
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  if (d) return `${d} j ${h} h`;
+  if (h) return `${h} h ${String(m).padStart(2, '0')}`;
+  if (m) return `${m} min ${String(s % 60).padStart(2, '0')}`;
+  return `${s} s`;
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('llc.' + k); return v == null ? d : JSON.parse(v) } catch { return d } },
+  set(k, v) { try { localStorage.setItem('llc.' + k, JSON.stringify(v)) } catch {} },
+};
+let PREMIUM = store.get('premium', true);
+
+let D;
+try { D = await fetch('data.json').then(r => r.json()); }
+catch { document.querySelector('.wrap').insertAdjacentHTML('beforeend', '<p class="empty">Impossible de charger les données du jeu. Recharge la page.</p>'); return; }
+$('#ver').textContent = 'gamedata ' + D.meta.version;
+{ const el = $('#prem-toggle'); el.checked = PREMIUM; el.addEventListener('change', () => { PREMIUM = el.checked; store.set('premium', PREMIUM); window.dispatchEvent(new Event('llc-premium')); }); }
+
+const CAP = D.meta.level_cap;
+const T = n => D.fr.names[n] || n;
+const SK = id => D.fr.skill[id] || id;
+const DMG = t => (t && D.fr.dmg[t]) || t || '';
+const TASK_SKILLS = Object.keys(D.skills).filter(s => D.skills[s].tasks.length);
+// 1.0.19 : arcs et bâtons s'équipent à n'importe quel niveau.
+const needLv = (n, e) => e.style !== 'melee' && /bow|staff|recurve/i.test(n) ? 0 : e.wield_req;
+const clampL = v => Math.max(1, Math.min(CAP, Math.round(+v || 1)));
+const xpFor = L => D.xp[L - 1];
+const kpi = (k, v, txt) => `<div class="kpi"><div class="k">${k}</div><div class="v${txt ? ' t' : ''}">${v}</div></div>`;
+const hero = (k, v, s) => `<div class="hero"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+
+/* Server mirror: xp multiplier by the player's CURRENT level (gamedata.ts xpPacing). */
+function pacing(L) {
+  const p = D.pacing, a = +p.full_rate_until_level, b = +p.floor_from_level, f = +p.floor_factor;
+  if (L <= a) return 1;
+  if (L >= b) return f;
+  return 1 - ((1 - f) * (L - a)) / (b - a);
+}
+const potions = D.skills.alchemy.tasks.filter(t => t.eff);
+const potionFits = (eff, skill) => eff.group === 'all' || (D.potSlots[eff.group] || []).includes(skill);
+
+/* ---------- shared bonus block ---------- */
+const hallOpts = '<option value="0">Aucun</option>' + D.hall.map(h => `<option value="${h.xp}">${esc(h.n)} +${h.xp} %</option>`).join('');
+function bonusPanel(p) {
+  return `<div class="grp"><span class="lbl">Mes bonus</span>
+    <label class="fld">Outil<select id="${p}-tool"></select></label>
+    <label class="fld">Potion<select id="${p}-pot"></select></label>
+    <label class="fld"><span>Homestead, vitesse (%) <span id="${p}-hshint" style="color:var(--faint)"></span></span><input id="${p}-hs" type="number" min="0" max="12" step="0.1" value="0"></label>
+    <div class="two">
+      <label class="fld">Hall de clan<select id="${p}-hall">${hallOpts}</select></label>
+      <label class="fld">Escouade<select id="${p}-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
+    </div>
+    <label class="chk"><input id="${p}-pet" type="checkbox"> Familier de la compétence (+${D.pets.skill.xp_pct} % XP)</label>
+  </div>`;
+}
+document.querySelectorAll('.bonus-slot').forEach(el => { el.outerHTML = bonusPanel(el.dataset.for); });
+
+/* ---------- searchable select: type to filter instead of scrolling ---------- */
+const norm = s => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const valueProp = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+function enhance(sel) {
+  const wrap = document.createElement('div'); wrap.className = 'cb';
+  const inp = document.createElement('input');
+  Object.assign(inp, { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Rechercher…' });
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false');
+  if (sel.getAttribute('aria-label')) inp.setAttribute('aria-label', sel.getAttribute('aria-label'));
+  const list = document.createElement('div'); list.className = 'cb-list'; list.hidden = true; list.setAttribute('role', 'listbox');
+  sel.parentNode.insertBefore(wrap, sel); wrap.append(inp, list, sel);
+  sel.hidden = true; sel.tabIndex = -1;
+  let items = [], act = -1, open = false;
+  const label = () => sel.selectedOptions[0]?.textContent ?? '';
+  const sync = () => { if (document.activeElement !== inp) inp.value = label(); inp.disabled = sel.disabled; };
+  function render(q) {
+    const nq = norm(q.trim());
+    items = []; let html = '', lastG = null;
+    for (const o of sel.options) {
+      if (nq && !norm(o.textContent + ' ' + o.value).includes(nq)) continue;
+      const g = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : null;
+      if (g && g !== lastG) { html += `<div class="cb-grp">${esc(g)}</div>`; lastG = g; }
+      html += `<div class="cb-opt${o.disabled ? ' dis' : ''}${o.value === sel.value ? ' sel' : ''}" role="option" data-i="${items.length}">${esc(o.textContent)}</div>`;
+      items.push(o);
+    }
+    list.innerHTML = html || '<div class="cb-none">Aucun résultat</div>';
+    act = nq ? items.findIndex(o => !o.disabled) : items.findIndex(o => o.value === sel.value);
+    hi();
+  }
+  function hi() {
+    list.querySelectorAll('.cb-opt').forEach(el => el.classList.toggle('act', +el.dataset.i === act));
+    list.querySelector('.cb-opt.act')?.scrollIntoView({ block: 'nearest' });
+  }
+  function show() { if (open) return; open = true; list.hidden = false; inp.setAttribute('aria-expanded', 'true'); render(''); inp.select(); }
+  function hide() { open = false; list.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.value = label(); }
+  function pick(i) {
+    const o = items[i]; if (!o || o.disabled) return;
+    sel.value = o.value; hide(); inp.blur();
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  inp.addEventListener('focus', show);
+  inp.addEventListener('click', show);
+  inp.addEventListener('input', e => { e.stopPropagation(); if (!open) { open = true; list.hidden = false; } render(inp.value); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!open) show(); if (!items.length) return;
+      const d = e.key === 'ArrowDown' ? 1 : -1; let i = act;
+      for (let k = 0; k < items.length; k++) { i = (i + d + items.length) % items.length; if (!items[i].disabled) break; }
+      act = i; hi();
+    } else if (e.key === 'Enter') { e.preventDefault(); if (open && act >= 0) pick(act); }
+    else if (e.key === 'Escape') { hide(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && open) hide(); }, 120));
+  list.addEventListener('mousedown', e => e.preventDefault());
+  list.addEventListener('click', e => { const el = e.target.closest('.cb-opt'); if (el) pick(+el.dataset.i); });
+  new MutationObserver(sync).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  Object.defineProperty(sel, 'value', { configurable: true, get() { return valueProp.get.call(this); }, set(v) { valueProp.set.call(this, v); sync(); } });
+  sel.addEventListener('input', sync);
+  sync();
+}
+['pg-skill', 'pg-task', 'tk-skill', 'xp-skill', 'tl-skill', 'tl-tier', 'mt-item', 'cb-wpn', 'cb-food', 'cb-pot',
+ 'pg-tool', 'pg-pot', 'tk-tool', 'tk-pot', 'xp-tool', 'xp-pot', 'fm-skill', 'fm-task', 'fm-tool', 'fm-pot'].forEach(id => { const s = document.getElementById(id); if (s) enhance(s); });
+
+function fillBonusSelects(p, skill, level) {
+  const tsel = $(`#${p}-tool`), psel = $(`#${p}-pot`);
+  const prevT = tsel.value, prevP = psel.value;
+  const tools = D.tools.filter(t => t.sk === skill);
+  tsel.innerHTML = tools.length
+    ? '<option value="auto">Meilleur disponible (auto)</option><option value="">Aucun</option>' + tools.map(t => `<option value="${esc(t.n)}" ${t.ul > level ? 'disabled' : ''}>${esc(T(t.n))} · +${N2(t.sp)} %</option>`).join('')
+    : '<option value="">Aucun outil pour cette compétence</option>';
+  tsel.disabled = !tools.length;
+  if (tools.some(t => t.n === prevT && t.ul <= level)) tsel.value = prevT;
+  else tsel.value = tools.length ? (prevT === '' ? '' : 'auto') : '';
+  const fits = potions.filter(x => potionFits(x.eff, skill) && (x.eff.xp_pct || x.eff.speed_pct));
+  psel.innerHTML = '<option value="">Aucune</option>' + fits.map(x => `<option value="${esc(x.n)}">${esc(T(x.n))} · ${[x.eff.xp_pct ? '+' + x.eff.xp_pct + ' % XP' : '', x.eff.speed_pct ? '+' + x.eff.speed_pct + ' % vit.' : ''].filter(Boolean).join(', ')}</option>`).join('');
+  if (fits.some(x => x.n === prevP)) psel.value = prevP;
+  const track = D.hs.filter(r => r.sk === skill).reduce((a, r) => a + (r.sp || 0), 0);
+  $(`#${p}-hshint`).textContent = track ? `· max ${N1(track)}` : '· aucun';
+}
+function readBonus(p, skill) {
+  const tv = $(`#${p}-tool`).value;
+  const tool = D.tools.find(t => t.n === tv);
+  const pot = potions.find(x => x.n === $(`#${p}-pot`).value);
+  const fit = pot && potionFits(pot.eff, skill);
+  const xpPct = (+$(`#${p}-hall`).value || 0) + (+$(`#${p}-squad`).value || 0) + ($(`#${p}-pet`).checked ? D.pets.skill.xp_pct : 0);
+  return {
+    xpPct, potXp: fit ? (pot.eff.xp_pct || 0) : 0,
+    speedPct: (tool && tool.sk === skill ? tool.sp : 0) + Math.max(0, +$(`#${p}-hs`).value || 0) + (fit ? (pot.eff.speed_pct || 0) : 0),
+    autoTool: tv === 'auto' ? skill : null,
+  };
+}
+const autoToolSp = (skill, L) => D.tools.filter(t => t.sk === skill && t.ul <= L).reduce((m, t) => Math.max(m, t.sp), 0);
+const speedAt = (B, L) => B.speedPct + (B.autoTool ? autoToolSp(B.autoTool, L) : 0);
+function rate(task, L, B) {
+  const xpa = task.xp * pacing(L) * (1 + B.xpPct / 100) * (1 + B.potXp / 100);
+  const ts = task.t * Math.max(0.05, 1 - speedAt(B, L) / 100);
+  const aph = 3600 / ts;
+  return { xpa, ts, aph, xph: aph * xpa, iph: aph * (task.y || 1) };
+}
+const bestTask = (skill, L, B) => D.skills[skill].tasks.filter(t => t.l <= L).map(t => ({ t, r: rate(t, L, B) })).sort((a, b) => b.r.xph - a.r.xph)[0];
+const bonusLine = (B, L) => `+${N1(B.xpPct + B.potXp)} % XP · +${N2(speedAt(B, L))} % vitesse`;
+
+const skillOpts = list => list.map(s => `<option value="${s}">${esc(SK(s))}</option>`).join('');
+function persist(form, key) {
+  const saved = store.get(key, {});
+  form.querySelectorAll('input,select').forEach(el => {
+    if (el.id && saved[el.id] !== undefined) { if (el.type === 'checkbox') el.checked = saved[el.id]; else el.value = saved[el.id]; }
+  });
+  return () => { const o = {}; form.querySelectorAll('input,select').forEach(el => { if (el.id) o[el.id] = el.type === 'checkbox' ? el.checked : el.value; }); store.set(key, o); };
+}
+/* ---------- shared crafting chain (Fabrication + Outils) ---------- */
+const prod = {};
+for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) if (!prod[t.n]) prod[t.n] = { sk, t };
+/* The player's inventory, shared by Outils and Fabrication: stock is used first, so it also removes upstream work. */
+let STOCK = store.get('stock', {});
+function expand(needs, sp, stock = {}) {
+  const crafted = {}, raw = {}, bySkill = {}, order = [], md = {}, gross = {}, fromStock = {};
+  const rem = { ...stock };
+  const work = (p, a) => { const s = bySkill[p.sk] ||= { a: 0, s: 0, lv: 0 }; s.a += a; s.s += a * p.t.t * (1 - sp); s.lv = Math.max(s.lv, p.t.l); };
+  (function walk(list, depth) {
+    for (let [n, q] of list) {
+      if (!(q > 0)) continue;
+      gross[n] = (gross[n] || 0) + q;
+      md[n] = Math.max(md[n] ?? 0, depth);
+      const use = Math.min(Math.max(0, rem[n] || 0), q);
+      if (use) { rem[n] -= use; fromStock[n] = (fromStock[n] || 0) + use; q -= use; }
+      if (!(q > 1e-9)) continue;
+      const p = prod[n];
+      if (!p || !p.t.in || depth > 12) { if (p) work(p, q / (p.t.y || 1)); raw[n] = (raw[n] || 0) + q; continue; }
+      if (!(n in crafted)) order.push({ n, depth });
+      crafted[n] = (crafted[n] || 0) + q;
+      const a = q / (p.t.y || 1);
+      work(p, a);
+      walk(Object.entries(p.t.in).map(([i, k]) => [i, a * k]), depth + 1);
+    }
+  })(needs, 0);
+  const totalS = Object.values(bySkill).reduce((a, s) => a + s.s, 0);
+  return { crafted, raw, bySkill, order, totalS, md, sp, gross, fromStock };
+}
+/* In-game queue order: things to obtain, then gathering, then crafts deepest-first, each with its stop count. */
+function queuePlan(x) {
+  const row = n => {
+    const p = prod[n];
+    const q = Math.ceil((x.raw[n] || 0) + (x.crafted[n] || 0) - 1e-9);
+    return { n, p, q, gross: Math.ceil(x.gross[n] - 1e-9), s: p ? q / (p.t.y || 1) * p.t.t * (1 - x.sp) : 0 };
+  };
+  const names = Object.keys(x.gross);
+  return [
+    ...names.filter(n => !prod[n]).map(row),
+    ...names.filter(n => prod[n] && !prod[n].t.in).sort((a, b) => SK(prod[a].sk).localeCompare(SK(prod[b].sk)) || prod[a].t.l - prod[b].t.l).map(row),
+    ...names.filter(n => prod[n]?.t.in).sort((a, b) => x.md[b] - x.md[a]).map(row),
+  ];
+}
+function queueHtml(x, tail = []) {
+  const rows = queuePlan(x);
+  const live = rows.filter(r => r.q > 0);
+  let k = 0;
+  const txt = [
+    ...live.filter(r => !r.p).map(r => `Avoir en stock : ${N0(r.q)} ${T(r.n)}`),
+    ...live.filter(r => r.p).map(r => `${++k}. ${SK(r.p.sk)} · ${T(r.n)} · arrêt à ${N0(r.q)}`),
+    ...tail.map(t => `${++k}. ${t}`),
+  ].join('\n');
+  const hasStock = rows.some(r => (STOCK[r.n] || 0) > 0);
+  let i = 0;
+  return `<div class="qplan"><div class="qhead"><h3>Plan de file d'attente <span class="c">${live.filter(r => r.p).length} tâches restantes</span></h3>
+      <div class="qbtns">${hasStock ? '<button type="button" class="btn clearstk">Vider mon stock</button>' : ''}<button type="button" class="btn copyq">Copier le plan</button></div></div>
+    <div class="tbl"><table><thead><tr><th></th><th>Tâche</th><th class="n">Besoin</th><th class="n">En stock</th><th class="n">Arrêter à</th><th class="n">Durée</th><th></th></tr></thead><tbody>
+    ${rows.map(r => {
+      const full = (STOCK[r.n] || 0) >= r.gross;
+      return `<tr class="${r.q > 0 ? '' : 'done'}" data-n="${esc(r.n)}" data-g="${r.gross}">
+      <td class="qn mid">${r.p ? ++i : ''}</td>
+      <td><span class="nm">${esc(T(r.n))}</span><span class="sub">${r.p ? `${esc(SK(r.p.sk))} · niv. ${r.p.t.l}` : 'butin, à obtenir autrement'}</span></td>
+      <td class="n mid">${N0(r.gross)}</td>
+      <td class="n mid"><input class="stk" type="number" min="0" placeholder="0" value="${STOCK[r.n] || ''}" aria-label="En stock : ${esc(T(r.n))}"></td>
+      <td class="n mid ${r.q > 0 ? 'stop' : ''}">${r.q > 0 ? N0(r.q) : '<span class="pill good">en stock</span>'}</td>
+      <td class="n mid">${r.p && r.q > 0 ? dur(r.s) : '—'}</td>
+      <td class="mid"><button type="button" class="mini all" title="${full ? 'Remettre à zéro' : 'J\'ai déjà tout'}">${full ? '↺' : '✓ J\'ai tout'}</button></td></tr>`;
+    }).join('')}
+    ${tail.map(t => `<tr><td class="qn">${++i}</td><td colspan="6">${esc(t)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <textarea class="qtxt" readonly hidden aria-label="Plan à copier">${esc(txt)}</textarea>
+    <p class="note" style="margin-top:8px">Indique ce que tu as déjà : le plan, les ressources et le temps se recalculent, y compris en amont (des lingots en stock enlèvent le minerai). Ton stock est partagé entre Outils et Fabrication et reste enregistré. ${PREMIUM ? 'Dans le jeu, règle chaque tâche pour s\'arrêter « après N objets » (Premium Charter).' : '<b>Arrêter après N objets</b> dans le jeu nécessite la Premium Charter.'}</p></div>`;
+}
+function wireQueue(root, rerun) {
+  const btn = root.querySelector('.copyq'), ta = root.querySelector('.qtxt');
+  if (!btn) return;
+  const setStock = (n, v) => { if (v > 0) STOCK[n] = v; else delete STOCK[n]; store.set('stock', STOCK); rerun(); window.dispatchEvent(new Event('llc-stockcount')); };
+  btn.addEventListener('click', () => {
+    const done = () => { btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = 'Copier le plan'; }, 1600); };
+    const fallback = () => { ta.hidden = false; ta.focus(); ta.select(); btn.textContent = 'Sélectionné, fais Ctrl+C'; };
+    try { navigator.clipboard.writeText(ta.value).then(done, fallback); } catch { fallback(); }
+  });
+  root.querySelectorAll('input.stk').forEach(inp => {
+    inp.addEventListener('change', () => setStock(inp.closest('tr').dataset.n, Math.max(0, Math.floor(+inp.value || 0))));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  });
+  root.querySelectorAll('button.all').forEach(b => b.addEventListener('click', () => {
+    const tr = b.closest('tr'), n = tr.dataset.n, g = +tr.dataset.g;
+    setStock(n, (STOCK[n] || 0) >= g ? 0 : g);
+  }));
+  root.querySelector('.clearstk')?.addEventListener('click', () => { STOCK = {}; store.set('stock', STOCK); rerun(); window.dispatchEvent(new Event('llc-stockcount')); });
+}
+function chainHtml(x) {
+  return `<div class="cols">
+      <div><h3>Ressources de base</h3><div class="list">${Object.entries(x.raw).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<div><span>${esc(T(n))} <span style="color:var(--faint)">${prod[n] ? esc(SK(prod[n].sk)) + ' ' + prod[n].t.l : 'butin'}</span></span><b>${N0(Math.ceil(q))}</b></div>`).join('')}</div></div>
+    </div>
+    <div><h3>Temps par compétence</h3>
+    <div class="tbl"><table><thead><tr><th>Compétence</th><th class="n">Niv. requis</th><th class="n">Actions</th><th class="n">Durée</th></tr></thead><tbody>
+      ${Object.entries(x.bySkill).sort((a, b) => b[1].s - a[1].s).map(([k, s]) => `<tr><td class="nm">${esc(SK(k))}</td><td class="n">${s.lv}</td><td class="n">${N0(Math.ceil(s.a))}</td><td class="n">${dur(s.s)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map(([n, q]) => `${q} ${T(n)}`).join(' + ') : ''].filter(Boolean).map(esc).join(' · ');
+
+/* ---------- PROGRESSION ---------- */
+{
+  const f = $('#f-prog');
+  $('#pg-skill').innerHTML = skillOpts(TASK_SKILLS);
+  const sv = store.get('prog', {});
+  if (sv['pg-skill']) $('#pg-skill').value = sv['pg-skill'];
+  function fillTasks() {
+    const sk = $('#pg-skill').value, L = clampL($('#pg-lvl').value), prev = $('#pg-task').value;
+    $('#pg-task').innerHTML = '<option value="*">Meilleure à chaque niveau</option>' +
+      D.skills[sk].tasks.map(t => `<option value="${esc(t.n)}" ${t.l > L ? 'disabled' : ''}>${esc(T(t.n))} · niv. ${t.l}</option>`).join('');
+    $('#pg-task').value = D.skills[sk].tasks.some(t => t.n === prev && t.l <= L) ? prev : '*';
+    fillBonusSelects('pg', sk, L);
+  }
+  fillTasks();
+  const save = persist(f, 'prog');
+  fillTasks();
+  function run() {
+    const sk = $('#pg-skill').value;
+    const L0 = clampL($('#pg-lvl').value), G = Math.max(L0 + 1, clampL($('#pg-goal').value));
+    if (L0 >= CAP) { $('#r-prog').innerHTML = `<p class="empty">Tu es déjà au niveau maximum (${CAP}).</p>`; return; }
+    const B = readBonus('pg', sk), pick = $('#pg-task').value;
+    const into = Math.max(0, Math.min(+$('#pg-into').value || 0, xpFor(L0 + 1) - xpFor(L0) - 1));
+    let xp = xpFor(L0) + into, total = 0, actions = 0;
+    const segs = [], used = {}, consumed = {};
+    for (let L = L0; L < G; L++) {
+      const task = pick === '*' ? bestTask(sk, L, B)?.t : D.skills[sk].tasks.find(t => t.n === pick);
+      if (!task) break;
+      const r = rate(task, L, B);
+      const a = Math.ceil((xpFor(L + 1) - xp) / r.xpa);
+      xp += a * r.xpa; actions += a; total += a * r.ts;
+      used[task.n] = (used[task.n] || 0) + a * (task.y || 1);
+      for (const [i, q] of Object.entries(task.in || {})) consumed[i] = (consumed[i] || 0) + a * q;
+      const last = segs[segs.length - 1];
+      if (last && last.task === task) { last.to = L + 1; last.a += a; last.s += a * r.ts; }
+      else segs.push({ task, from: L, to: L + 1, a, s: a * r.ts, xph: r.xph });
+    }
+    const isProcessing = D.skills[sk].cat === 'processing';
+    $('#pg-speed-wrap').hidden = !isProcessing;
+    const sp = isProcessing ? Math.max(0, Math.min(90, +$('#pg-speed').value || 0)) / 100 : 0;
+    const mx = isProcessing && Object.keys(consumed).length ? expand(Object.entries(consumed), sp, STOCK) : null;
+    const list = o => `<div class="list">${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<div><span>${esc(T(n))}</span><b>${N0(q)}</b></div>`).join('')}</div>`;
+    const gate = D.skills[sk].gate;
+    $('#r-prog').innerHTML = `
+      <div class="head">
+        ${hero(`${esc(SK(sk))} ${L0} → ${G}`, dur(total), `${N1(total / 3600)} h d'action en continu`)}
+        <div class="kpis">${kpi('XP à gagner', N0(xpFor(G) - xpFor(L0) - into))}${kpi('Actions', N0(actions))}${mx ? kpi('Sous-métiers', dur(mx.totalS)) : ''}${kpi('Bonus', bonusLine(B, L0), true)}</div>
+      </div>
+      ${gate && G > gate ? `<p class="warnbox">${!PREMIUM ? `<b>Premium Charter requise.</b> ` : ''}${esc(SK(sk))} demande la Premium Charter au-delà du niveau ${gate}.</p>` : ''}
+      <div><h3>Plan <span class="c">${segs.length} étape${segs.length > 1 ? 's' : ''}</span></h3>
+      <div class="tbl"><table><thead><tr><th>Tâche</th><th class="n">Niveaux</th><th class="n">Actions</th><th class="n">XP/h</th><th class="n">Durée</th></tr></thead><tbody>
+      ${segs.map(s => `<tr><td><span class="nm">${esc(T(s.task.n))}</span>${taskSub(s.task) ? `<span class="sub">${taskSub(s.task)}</span>` : ''}</td><td class="n">${s.from} → ${s.to}</td><td class="n">${N0(s.a)}</td><td class="n">${N0(s.xph)}</td><td class="n">${dur(s.s)}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div class="cols">
+        <div><h3>${isProcessing ? 'Tu fabriques' : 'Tu récoltes'}</h3>${list(used)}</div>
+        ${!isProcessing && Object.keys(consumed).length ? `<div><h3>Il te faut</h3>${list(consumed)}</div>` : ''}
+      </div>
+      <p class="note">L'XP par action baisse entre les niveaux 30 et 80 (×${D.pacing.floor_factor} à partir de 80). Le rythme est recalculé à chaque niveau.</p>
+      ${mx ? queueHtml(mx) + chainHtml(mx) : ''}`;
+    if (mx) wireQueue($('#r-prog'), run);
+  }
+  f.addEventListener('input', e => { if (['pg-skill', 'pg-lvl'].includes(e.target.id)) fillTasks(); save(); run(); });
+  window.addEventListener('llc-premium', run);
+  window.addEventListener('llc-stock', run);
+  run();
+}
+
+/* ---------- TÂCHES ---------- */
+{
+  const f = $('#f-task');
+  $('#tk-skill').innerHTML = skillOpts(TASK_SKILLS);
+  const sv = store.get('task', {});
+  if (sv['tk-skill']) $('#tk-skill').value = sv['tk-skill'];
+  const refill = () => fillBonusSelects('tk', $('#tk-skill').value, clampL($('#tk-lvl').value));
+  refill();
+  const save = persist(f, 'task');
+  refill();
+  function run() {
+    const sk = $('#tk-skill').value, L = clampL($('#tk-lvl').value), B = readBonus('tk', sk), all = $('#tk-all').checked;
+    const rows = D.skills[sk].tasks.filter(t => all || t.l <= L).map(t => ({ t, r: rate(t, Math.max(L, t.l), B), lock: t.l > L }));
+    const best = rows.filter(x => !x.lock).sort((a, b) => b.r.xph - a.r.xph)[0];
+    const next = D.skills[sk].tasks.find(t => t.l > L);
+    const effTxt = e => [e.xp_pct ? `+${e.xp_pct} % XP` : '', e.speed_pct ? `+${e.speed_pct} % vitesse` : '', e.dmg_pct ? `+${e.dmg_pct} % dégâts` : ''].filter(Boolean).join(', ') + ` pendant ${N0(e.actions)} actions`;
+    $('#r-task').innerHTML = `
+      <div class="head">
+        ${hero('Meilleure tâche', best ? N0(best.r.xph) : '—', best ? `XP/h avec ${esc(T(best.t.n))}` : '')}
+        <div class="kpis">${kpi('Rythme au niv. ' + L, '×' + N2(pacing(L)))}${kpi('Prochain déblocage', next ? `${esc(T(next.n))} · ${next.l}` : 'tout est débloqué', true)}${kpi('Bonus', bonusLine(B, L), true)}</div>
+      </div>
+      <div class="tbl"><table><thead><tr><th>Tâche</th><th class="n">Niv.</th><th class="n">XP / action</th><th class="n">Durée</th><th class="n">XP/h</th><th class="n">Objets/h</th></tr></thead><tbody>
+      ${rows.map(({ t, r, lock }) => {
+        const sub = [t.site ? esc(T(t.site)) : '', t.in ? 'consomme ' + Object.entries(t.in).map(([n, q]) => `${N0(q * r.aph)} ${esc(T(n))}`).join(' + ') + ' par heure' : '', t.eff ? effTxt(t.eff) : '', t.h ? `soigne ${N0(t.h)} PV` : ''].filter(Boolean);
+        return `<tr class="${lock ? 'locked' : (best && t === best.t ? 'best' : '')}">
+        <td><span class="nm">${esc(T(t.n))}</span>${best && t === best.t ? '<span class="pill gold">meilleure</span>' : ''}${sub.length ? `<span class="sub">${sub.join(' · ')}</span>` : ''}</td>
+        <td class="n">${t.l}</td><td class="n">${N1(r.xpa)}</td><td class="n">${N2(r.ts)} s</td><td class="n">${N0(r.xph)}</td><td class="n">${N0(r.iph)}</td></tr>`;
+      }).join('')}
+      </tbody></table></div>
+      ${D.skills[sk].gate && L > D.skills[sk].gate && !PREMIUM ? `<p class="warnbox"><b>Premium Charter requise</b> pour pratiquer ${esc(SK(sk))} au-delà du niveau ${D.skills[sk].gate}.</p>` : ''}
+      ${D.skills[sk].cat === 'signature' ? '<p class="note"><b>Fouille :</b> les sites tournent chaque semaine, ils ne sont pas tous ouverts en même temps.</p>' : ''}
+      ${all ? '<p class="note">Les tâches verrouillées sont calculées au niveau où elles se débloquent.</p>' : ''}`;
+  }
+  f.addEventListener('input', e => { if (['tk-skill', 'tk-lvl'].includes(e.target.id)) refill(); save(); run(); });
+  window.addEventListener('llc-premium', run);
+  run();
+}
+
+/* ---------- COMBAT ---------- */
+{
+  const f = $('#f-cb');
+  const EQ = Object.entries(D.eq).map(([n, e]) => ({ n, ...e }));
+  let view = store.get('cbView', 'monsters');
+  $('#cb-hall').innerHTML = hallOpts;
+  $('#cb-pot').innerHTML = '<option value="0">Aucune</option>' + potions.filter(x => x.eff.dmg_pct).map(x => `<option value="${x.eff.dmg_pct}">${esc(T(x.n))} · +${x.eff.dmg_pct} %</option>`).join('');
+  $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(T(n))} · ${N0(h)} PV</option>`).join('');
+  for (const sel of f.querySelectorAll('select[data-slot]')) {
+    const items = EQ.filter(e => e.slot === sel.dataset.slot).sort((a, b) => a.wield_req - b.wield_req);
+    sel.innerHTML = '<option value="">Rien</option>' + items.map(e => `<option value="${esc(e.n)}">${esc(T(e.n))} · ${e.guard}</option>`).join('');
+  }
+  function fillWeapons() {
+    const st = $('#cb-style').value, prev = $('#cb-wpn').value;
+    const w = EQ.filter(e => e.slot === 'weapon' && e.style === st).sort((a, b) => a.wield_req - b.wield_req || a.bonus - b.bonus);
+    $('#cb-wpn').innerHTML = '<option value="">Mains nues</option>' + w.map(e => `<option value="${esc(e.n)}">${esc(T(e.n))} · +${e.bonus}${needLv(e.n, e) > 1 ? ` · niv. ${e.wield_req}` : ''}</option>`).join('');
+    if (w.some(e => e.n === prev)) $('#cb-wpn').value = prev;
+  }
+  fillWeapons();
+  const sv = store.get('cb', {});
+  if (sv['cb-style']) { $('#cb-style').value = sv['cb-style']; fillWeapons(); }
+  const save = persist(f, 'cb');
+  const syncBonus = () => { const w = D.eq[$('#cb-wpn').value]; $('#cb-bonus').value = w ? w.bonus : 0; };
+  if (sv['cb-bonus'] === undefined) syncBonus();
+
+  /* Server mirror: api.js fightScript (deterministic exchange). */
+  function fight(level, mon, o) {
+    const weak = !!o.dmgType && mon.weak === o.dmgType;
+    const tuned = !!o.tunedVs && mon.fam === o.tunedVs;
+    const acc = Math.floor(((o.bonus + 64) * (level + 8)) / 10);
+    const def = Math.floor((64 * (mon.def + 8)) / 10) * (weak ? 0.8 : 1);
+    const hc = acc < def ? (acc - 1) / (2 * def) : 1 - (def + 1) / (2 * acc);
+    const mh = Math.max(Math.floor((o.bonus / 8 + level + 13 + (o.bonus * level) / 64) / 10), 1);
+    let dpa = hc * (mh / 2);
+    if (weak) dpa *= 1.2;
+    if (tuned) dpa *= 1.3;
+    if (o.potDmg) dpa *= 1 + o.potDmg / 100;
+    dpa = Math.max(dpa, 0.01);
+    const fightS = Math.max(1, Math.ceil(mon.hp / dpa)) * o.speed;
+    const killS = fightS + D.combat.resp * o.respMult;
+    const hits = Math.max(0, Math.ceil(fightS / (mon.sp || D.combat.unarmed)) - 1);
+    const raw = hits * (mon.mh / 2);
+    const food = D.combat.guard_mode === 'percent' ? Math.max(0, Math.round(raw * 100 / (100 + o.guard))) : Math.max(0, Math.round(raw) - o.guard);
+    return { weak, tuned, hc, mh, killS, food };
+  }
+  function run() {
+    const st = $('#cb-style').value, L = clampL($('#cb-lvl').value), SL = clampL($('#cb-slay').value);
+    const wn = $('#cb-wpn').value, w = D.eq[wn];
+    const guard = [...f.querySelectorAll('select[data-slot]')].reduce((a, s) => a + (D.eq[s.value]?.guard || 0), 0);
+    const o = {
+      bonus: Math.max(0, +$('#cb-bonus').value || 0), dmgType: w?.damage_type, speed: w?.speed_s || D.combat.unarmed,
+      tunedVs: w?.tuned_vs, guard, potDmg: +$('#cb-pot').value || 0,
+      respMult: ($('#cb-grounds').checked ? 0.5 : 1) * (100 - Math.min(90, Math.max(0, +$('#cb-resp').value || 0))) / 100,
+    };
+    const xpMult = 1 + ((+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0)) / 100;
+    const foodN = $('#cb-food').value, heal = D.food[foodN] || 1;
+    const hpMax = D.combat.hp.base + D.combat.hp.per_level * L;
+    const scale = D.cxp.scale[L - 1];
+    const calc = (m, boss) => {
+      const fs = fight(L, m, o), kph = 3600 / fs.killS, pre = m.xpk * scale;
+      const xph = kph * pre * pacing(L) * xpMult;
+      const slay = m.tier === 'slaying' ? kph * pre * D.pacing.slaying_share * pacing(SL) * xpMult : 0;
+      const t = D.btiers;
+      const tier = boss ? (fs.hc >= t.thresholds.great ? 'great' : fs.hc >= t.thresholds.decent ? 'decent' : 'junk') : null;
+      return { m, boss, fs, kph, xph, slay, tier, lock: m.req > L, foodH: fs.food * kph };
+    };
+    const mons = D.monsters.map(m => calc(m, false)), bosses = D.bosses.map(m => calc(m, true));
+    const best = mons.filter(r => !r.lock).sort((a, b) => (b.xph + b.slay) - (a.xph + a.slay))[0];
+    const rows = view === 'bosses' ? bosses : mons;
+    const line = r => {
+      const mult = r.tier ? D.btiers.mult[r.tier] : 1;
+      const hcCls = r.fs.hc >= 0.75 ? '' : r.fs.hc >= 0.55 ? 'warn' : 'bad';
+      const tags = [
+        r.m.tier === 'slaying' ? '<span class="pill rare">Massacre</span>' : '',
+        r.fs.weak ? '<span class="pill good">faiblesse</span>' : '',
+        r.fs.tuned ? '<span class="pill good">arme accordée</span>' : '',
+        r.tier ? `<span class="pill ${r.tier === 'great' ? 'good' : r.tier === 'decent' ? 'warn' : 'bad'}">butin ×${D.btiers.mult[r.tier]}</span>` : '',
+        r.m.mh >= hpMax ? '<span class="pill bad">frappe ≥ tes PV</span>' : '',
+        best && r === best ? '<span class="pill gold">meilleure XP</span>' : '',
+      ].join('');
+      const loot = r.m.loot.filter(([, p]) => p > 0).map(([n, p]) => `${N1(p * mult * r.kph)} ${esc(T(n))}`);
+      if (r.boss && r.m.weapons) loot.push(`${N2(r.m.wdrop * mult * r.kph)} arme`, `${N1(r.kph)} clés`);
+      const sub = [r.m.weak ? 'faible au ' + DMG(r.m.weak) : '', loot.length ? loot.join(', ') + ' par heure' : ''].filter(Boolean).join(' · ');
+      return `<tr class="${r.lock ? 'locked' : (best && r === best ? 'best' : '')}">
+        <td><span class="nm">${esc(T(r.m.n))}</span>${tags}<span class="sub">${sub}</span></td>
+        <td class="n">${r.m.req}</td>
+        <td class="n"><span class="hb"><i class="${hcCls}" style="width:${Math.round(r.fs.hc * 100)}%"></i></span>${pct(r.fs.hc)}</td>
+        <td class="n">${N1(r.fs.killS)} s</td><td class="n">${N0(r.kph)}</td>
+        <td class="n">${N0(r.xph)}${r.slay ? `<span class="sub">+${N0(r.slay)} Massacre</span>` : ''}</td>
+        <td class="n">${N1(r.foodH / heal)}<span class="sub">${N0(r.foodH)} PV</span></td></tr>`;
+    };
+    $('#r-cb').innerHTML = `
+      <div class="head">
+        ${hero('Meilleure cible', best ? N0(best.xph + best.slay) : '—', best ? `XP/h sur ${esc(T(best.m.n))}` : '')}
+        <div class="kpis">${kpi('Arme', w ? `${esc(T(wn))} · +${o.bonus}` : 'Mains nues', true)}${kpi('Coup max', best ? best.fs.mh : '—')}${kpi('Garde', `${guard} <span style="font-weight:400;color:var(--dim);font-size:12px">−${N0(100 - 10000 / (100 + guard))} % dégâts</span>`)}${kpi('PV max', hpMax)}</div>
+      </div>
+      ${w && needLv(wn, w) > L ? `<p class="warnbox">Cette arme demande le niveau ${w.wield_req} en ${esc(SK(st))}.</p>` : ''}
+      <div>
+        <div class="seg" role="group" aria-label="Cibles"><button type="button" data-v="monsters" aria-pressed="${view === 'monsters'}">Monstres</button><button type="button" data-v="bosses" aria-pressed="${view === 'bosses'}">Boss</button></div>
+      </div>
+      <div class="tbl"><table><thead><tr><th>Cible</th><th class="n">Niv.</th><th class="n">Touche</th><th class="n">Par kill</th><th class="n">Kills/h</th><th class="n">XP/h</th><th class="n">${esc(T(foodN))}/h</th></tr></thead>
+      <tbody>${rows.map(line).join('')}</tbody></table></div>
+      <p class="note">Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.${view === 'bosses' ? ` Chaque boss coûte 1 ${esc(T('Vault Key'))}. Butin ×${D.btiers.mult.decent} à partir de ${pct(D.btiers.thresholds.decent)} de touche, ×${D.btiers.mult.great} à partir de ${pct(D.btiers.thresholds.great)}.` : ` Les monstres Massacre donnent aussi ${pct(D.pacing.slaying_share)} de leur XP en Massacre.`}</p>`;
+    $('#r-cb .seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; store.set('cbView', view); run(); });
+  }
+  f.addEventListener('input', e => {
+    if (e.target.id === 'cb-style') { fillWeapons(); syncBonus(); }
+    if (e.target.id === 'cb-wpn') syncBonus();
+    save(); run();
+  });
+  run();
+}
+
+/* ---------- FABRICATION ---------- */
+{
+  const f = $('#f-mat');
+  const craftable = Object.values(prod).filter(p => p.t.in).sort((a, b) => SK(a.sk).localeCompare(SK(b.sk)) || a.t.l - b.t.l);
+  let grp = '';
+  $('#mt-item').innerHTML = craftable.map(p => { const g = p.sk !== grp ? `${grp ? '</optgroup>' : ''}<optgroup label="${esc(SK(p.sk))}">` : ''; grp = p.sk; return g + `<option value="${esc(p.t.n)}">${esc(T(p.t.n))} · niv. ${p.t.l}</option>`; }).join('') + '</optgroup>';
+  const save = persist(f, 'mat');
+  /* The build list: [{n, q}] plain items, or [{n, lv}] a tool to bring from zero to Lv lv (q = Lv1 copies). */
+  const toolLv = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
+  const copiesTo = (base, goal) => { const lv = toolLv(base); let c = 1; for (let L = 1; L < goal; L++) c += lv[L - 1].mc || 0; return c; };
+  const qOf = e => e.lv ? copiesTo(e.n, e.lv) : e.q;
+  let LIST = store.get('matList', null);
+  if (!Array.isArray(LIST)) { const o = store.get('mat', {}); LIST = o['mt-item'] && prod[o['mt-item']] ? [{ n: o['mt-item'], q: Math.max(1, +o['mt-qty'] || 1) }] : []; }
+  LIST = LIST.filter(e => prod[e.n]);
+  const saveList = () => store.set('matList', LIST);
+  const put = e => { const i = LIST.findIndex(x => x.n === e.n); if (i < 0) LIST.push(e); else if (e.lv) LIST[i] = e; else LIST[i] = { n: e.n, q: (LIST[i].lv ? 0 : LIST[i].q) + e.q }; };
+
+  const bases = D.tools.filter(t => t.lv === 1);
+  const tiers = [...new Map(bases.map(t => [t.tier, t.ul])).entries()].sort((a, b) => a[1] - b[1]);
+  const TR = t => ({ Bronze: 'Bronze', Iron: 'Fer', Steel: 'Acier', Platinum: 'Platine', Starfall: 'Astrechute', Titanium: 'Titane', Astral: 'Astral', Voidsteel: 'Acier du vide', Orichalcum: 'Orichalque' })[t] || t;
+  $('#mt-tier').innerHTML = tiers.map(([t, ul]) => `<option value="${esc(t)}">${esc(TR(t))} · niv. ${ul}</option>`).join('');
+  const svm = store.get('mat', {});
+  if (svm['mt-tier'] && tiers.some(([t]) => t === svm['mt-tier'])) $('#mt-tier').value = svm['mt-tier'];
+  if (svm['mt-tlv']) $('#mt-tlv').value = svm['mt-tlv'];
+
+  $('#mt-add').onclick = () => { const n = $('#mt-item').value; if (!prod[n]) return; put({ n, q: Math.max(1, Math.floor(+$('#mt-qty').value || 1)) }); saveList(); run(); };
+  $('#mt-addtools').onclick = () => {
+    const tier = $('#mt-tier').value, lv = +$('#mt-tlv').value;
+    for (const b of bases.filter(t => t.tier === tier && prod[t.n])) put({ n: b.n, lv });
+    saveList(); run();
+  };
+
+  function run() {
+    const sp = Math.max(0, Math.min(90, +$('#mt-speed').value || 0)) / 100;
+    if (!LIST.length) { $('#r-mat').innerHTML = '<p class="empty">Ta liste est vide. Ajoute des objets à gauche, ou tous les outils d\'un palier d\'un coup.</p>'; return; }
+    const x = expand(LIST.map(e => [e.n, qOf(e)]), sp, STOCK);
+    const worth = LIST.reduce((a, e) => a + (D.worth[e.n] || 0) * qOf(e), 0);
+    const one = LIST.length === 1 && !LIST[0].lv;
+    const ups = LIST.filter(e => e.lv > 1).map(e => `Écran Outils : améliore ${T(e.n)} jusqu'à Lv${e.lv}`);
+    $('#r-mat').innerHTML = `
+      <div class="head">
+        ${hero(one ? `${N0(LIST[0].q)} × ${esc(T(LIST[0].n))}` : `Liste de ${N0(LIST.length)} objets`, dur(x.totalS), 'de travail en tout, compétences à la suite')}
+        <div class="kpis">${kpi('Ressources de base', Object.keys(x.raw).length)}${kpi('Étapes', x.order.length)}${worth ? kpi('Valeur de raid', N0(worth)) : ''}</div>
+      </div>
+      <h3>Ma liste</h3>
+      <div class="tbl"><table class="mlist"><thead><tr><th>Objet</th><th class="n">Quantité</th><th></th></tr></thead><tbody>
+      ${LIST.map((e, i) => `<tr data-i="${i}"><td><span class="nm">${esc(T(e.n))}</span>${e.lv ? `<span class="sub">jusqu'à Lv${e.lv} · ${N0(qOf(e))} copies Lv1</span>` : ''}</td>
+        <td class="n mid">${e.lv ? `<select class="lv" aria-label="Niveau visé pour ${esc(T(e.n))}">${[1, 2, 3, 4, 5].map(l => `<option${l === e.lv ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<input class="q" type="number" min="1" value="${e.q}" aria-label="Quantité de ${esc(T(e.n))}">`}</td>
+        <td class="mid"><button type="button" class="mini rm" aria-label="Retirer ${esc(T(e.n))}">Retirer</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="qbtns" style="margin:10px 0 24px"><button type="button" class="mini" id="mt-clear">Vider la liste</button></div>
+      ${queueHtml(x, ups)}
+      ${chainHtml(x)}`;
+    const root = $('#r-mat');
+    root.querySelectorAll('.mlist tr[data-i]').forEach(tr => {
+      const e = LIST[+tr.dataset.i];
+      tr.querySelector('.rm').onclick = () => { LIST.splice(+tr.dataset.i, 1); saveList(); run(); };
+      tr.querySelector('.q')?.addEventListener('change', ev => { e.q = Math.max(1, Math.floor(+ev.target.value || 1)); saveList(); run(); });
+      tr.querySelector('.lv')?.addEventListener('change', ev => { e.lv = +ev.target.value; saveList(); run(); });
+    });
+    $('#mt-clear').onclick = () => { LIST = []; saveList(); run(); };
+    wireQueue(root, run);
+  }
+  window.addEventListener('llc-stock', run);
+  f.addEventListener('input', e => { save(); if (e.target.id === 'mt-speed') run(); });
+  run();
+}
+
+/* ---------- OUTILS ---------- */
+{
+  const f = $('#f-tool');
+  $('#tl-skill').innerHTML = skillOpts([...new Set(D.tools.map(t => t.sk))]);
+  const svt = store.get('tool', {});
+  if (svt['tl-skill']) $('#tl-skill').value = svt['tl-skill'];
+  function fillTiers() {
+    const prev = $('#tl-tier').value;
+    const bases = D.tools.filter(t => t.sk === $('#tl-skill').value && t.lv === 1);
+    $('#tl-tier').innerHTML = bases.map(t => `<option value="${esc(t.n)}">${esc(T(t.n))} · niv. ${t.ul}</option>`).join('');
+    // Same tier across skills: keep it when switching axe -> pickaxe.
+    const prevTier = D.tools.find(t => t.n === prev)?.tier;
+    const same = bases.find(t => t.tier === prevTier);
+    if (same) $('#tl-tier').value = same.n;
+  }
+  fillTiers();
+  const save = persist(f, 'tool');
+  fillTiers();
+  if (svt['tl-tier'] && D.tools.some(t => t.n === svt['tl-tier'] && t.sk === $('#tl-skill').value)) $('#tl-tier').value = svt['tl-tier'];
+
+  const levels = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
+  /* Lv1 copies to go from `have` (0 = none) to `goal`: Lv L -> L+1 eats the tool + merge copies. */
+  function lv1Copies(base, have, goal) {
+    const lv = levels(base);
+    let c = have === 0 ? 1 : 0;
+    for (let L = Math.max(1, have); L < goal; L++) c += lv[L - 1].mc || 0;
+    return c;
+  }
+  /* Every tool to craft, gates included (Lv1 -> Lv2 past Bronze eats the previous tier's Lv5). */
+  function plan(base, have, goal, spare, gateOwned, out = []) {
+    const lv = levels(base);
+    const copies = Math.max(0, lv1Copies(base, have, goal) - spare);
+    out.unshift({ base, have, goal, copies, top: lv[goal - 1] });
+    const gate = lv[0].gate;
+    if (gate && goal >= 2 && have < 2 && !gateOwned) {
+      const gb = D.tools.find(t => t.n === gate)?.base;
+      if (gb) plan(gb, 0, 5, 0, false, out);
+    }
+    return out;
+  }
+
+  function run() {
+    const sk = $('#tl-skill').value;
+    const list = D.tools.filter(t => t.sk === sk);
+    const tiers = [...new Set(list.map(t => t.tier))];
+    const base = $('#tl-tier').value;
+    const have = +$('#tl-have').value, goal = Math.max(+$('#tl-goal').value, have + 1 > 5 ? 5 : have + 1);
+    const sp = Math.max(0, Math.min(90, +$('#tl-speed').value || 0)) / 100;
+    const steps = plan(base, have, goal, 0, $('#tl-gate').checked);
+    const x = expand(steps.map(s => [s.base, s.copies]), sp, STOCK);
+    const target = levels(base)[goal - 1];
+    const totalCopies = steps.reduce((a, s) => a + Math.ceil(x.crafted[s.base] || 0), 0);
+    const gateLv = levels(base)[0].gate;
+    const calc = `
+      <div class="head">
+        ${hero(esc(T(target.n)), dur(x.totalS), `de travail · +${N2(target.sp)} % de vitesse en ${esc(SK(sk))}`)}
+        <div class="kpis">${kpi('Outils Lv1 à fabriquer', N0(totalCopies))}${kpi('Ressources de base', Object.keys(x.raw).length)}${kpi('Paliers', steps.length)}</div>
+      </div>
+      ${have >= goal ? '<p class="warnbox">Tu as déjà ce niveau.</p>' : ''}
+      ${gateLv && goal >= 2 && have < 2 && $('#tl-gate').checked ? `<p class="note">Compté comme déjà possédé : <b>${esc(T(gateLv))}</b> (consommé au passage Lv1 → Lv2).</p>` : ''}
+      ${queueHtml(x, steps.filter(s => s.goal > Math.max(1, s.have)).map(s => `Écran Outils : améliore ${T(s.base)} jusqu'à Lv${s.goal}`))}
+      ${chainHtml(x)}`;
+    const top = list.reduce((m, t) => t.sp > m.sp ? t : m, list[0]);
+    let body = '';
+    for (const tier of tiers) {
+      const lv = list.filter(t => t.tier === tier).sort((a, b) => a.lv - b.lv);
+      let copies = 1;
+      body += `<tr><td colspan="4" style="padding-top:16px;border-bottom-color:var(--line2)"><span class="nm">${esc(tier)}</span> <span style="color:var(--faint)">· niveau ${lv[0].ul}</span></td></tr>`;
+      body += lv.map(t => { const c = copies; if (t.mc) copies += t.mc; return `<tr><td>${esc(T(t.n))}${t.gate ? `<span class="sub">consomme aussi ${esc(T(t.gate))}</span>` : ''}</td><td class="n">+${N2(t.sp)} %</td><td class="n">${t.mc ? N0(t.mc) : '—'}</td><td class="n">${N0(c)}</td></tr>`; }).join('');
+    }
+    $('#r-tool').innerHTML = calc + `
+      <details class="adv"><summary class="lbl">Tous les outils de ${esc(SK(sk))} · meilleur +${N2(top.sp)} %</summary>
+      <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Outil</th><th class="n">Vitesse</th><th class="n">Copies pour monter</th><th class="n">Lv1 au total</th></tr></thead><tbody>${body}</tbody></table></div>
+      <p class="note" style="margin-top:8px">« Lv1 au total » : copies Lv1 pour atteindre ce niveau en partant de zéro, sans compter le palier d'avant.</p></details>`;
+    wireQueue($('#r-tool'), run);
+  }
+  window.addEventListener('llc-stock', run);
+  f.addEventListener('input', e => { if (e.target.id === 'tl-skill') fillTiers(); save(); run(); });
+  run();
+}
+
+/* ---------- TABLE D'XP ---------- */
+{
+  const f = $('#f-xp');
+  $('#xp-skill').innerHTML = skillOpts(TASK_SKILLS);
+  const sv = store.get('xp', {});
+  if (sv['xp-skill']) $('#xp-skill').value = sv['xp-skill'];
+  const refill = () => fillBonusSelects('xp', $('#xp-skill').value, CAP);
+  refill();
+  const save = persist(f, 'xp');
+  refill();
+  function run() {
+    const sk = $('#xp-skill').value, B = readBonus('xp', sk);
+    let cum = 0, to99 = 0;
+    const rows = [];
+    for (let L = 1; L <= CAP; L++) {
+      const next = L < CAP ? xpFor(L + 1) - xpFor(L) : 0;
+      const b = L < CAP ? bestTask(sk, L, B) : null;
+      const s = b ? next / b.r.xph * 3600 : 0;
+      cum += s;
+      if (L === 98) to99 = cum;
+      rows.push(`<tr><td class="n" style="text-align:left">${L}</td><td class="n">${N0(xpFor(L))}</td><td class="n">${L < CAP ? N0(next) : '—'}</td><td class="n">×${N2(pacing(L))}</td><td>${b ? esc(T(b.t.n)) : ''}</td><td class="n">${b ? dur(s) : '—'}</td><td class="n">${L < CAP ? dur(cum) : ''}</td></tr>`);
+    }
+    $('#r-xp').innerHTML = `
+      <div class="head">
+        ${hero(`${esc(SK(sk))} 1 → ${CAP}`, dur(cum), 'meilleure tâche, 24 h/24')}
+        <div class="kpis">${kpi('1 → 99', dur(to99))}${kpi('XP niv. ' + CAP, N0(xpFor(CAP)))}${kpi('Bonus', bonusLine(B, 1) + (B.autoTool ? ' + outil auto' : ''), true)}</div>
+      </div>
+      <div class="tbl" style="max-height:72vh"><table><thead><tr><th class="n" style="text-align:left">Niv.</th><th class="n">XP totale</th><th class="n">Vers le suivant</th><th class="n">Rythme</th><th>Meilleure tâche</th><th class="n">Durée</th><th class="n">Cumul depuis 1</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  f.addEventListener('input', e => { if (e.target.id === 'xp-skill') refill(); save(); run(); });
+  run();
+}
+
+/* ---------- INVENTAIRE (import par capture, lu par Claude) ---------- */
+{
+  const dlg = $('#inv');
+  const items = new Set([...Object.keys(prod), ...Object.keys(D.food), ...Object.keys(D.worth), ...Object.keys(D.eq), ...D.tools.map(t => t.n)]);
+  for (const p of Object.values(prod)) for (const n of Object.keys(p.t.in || {})) items.add(n);
+  for (const m of [...D.monsters, ...D.bosses]) for (const [n] of m.loot || []) items.add(n);
+  const ITEMS = [...items].sort((a, b) => T(a).localeCompare(T(b), 'fr'));
+  const key = s => norm(s).replace(/[^a-z0-9]+/g, '');
+  const byNorm = new Map();
+  for (const n of ITEMS) { byNorm.set(key(n), n); byNorm.set(key(T(n)), n); }
+  const match = s => byNorm.get(key(String(s || '')));
+  const itemOpts = sel => '<option value="">— ignorer —</option>' + ITEMS.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(T(n))}</option>`).join('');
+
+  const count = () => { const k = Object.keys(STOCK).length; $('#inv-count').textContent = k ? N0(k) : ''; };
+  const changed = () => { store.set('stock', STOCK); count(); renderCur(); window.dispatchEvent(new Event('llc-stock')); };
+  window.addEventListener('llc-stockcount', () => { count(); if (dlg.open) renderCur(); });
+
+  let shots = [], found = null, sample = null, maxCount = 5;
+  const status = t => { $('#inv-status').textContent = t; };
+
+  function renderShots() {
+    $('#inv-thumbs').innerHTML = '';
+    shots.forEach((s, i) => {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img'); img.src = s.url; img.alt = 'Capture ' + (i + 1);
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mini'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Retirer la capture ' + (i + 1));
+      rm.onclick = () => { URL.revokeObjectURL(s.url); shots.splice(i, 1); renderShots(); };
+      fig.append(img, rm); $('#inv-thumbs').append(fig);
+    });
+    $('#inv-read').disabled = !shots.length;
+  }
+  function addFiles(list) {
+    for (const f of list) if (f.type?.startsWith('image/')) shots.push({ blob: f, url: URL.createObjectURL(f) });
+    renderShots(); if (shots.length) status('');
+  }
+
+  function renderReview() {
+    const box = $('#inv-review');
+    if (!found) { box.innerHTML = ''; return; }
+    if (!found.length) { box.innerHTML = '<p class="warnbox">Aucun objet lu sur ces captures. Essaie une capture plus serrée sur la grille d\'objets.</p>'; return; }
+    const unk = found.filter(r => !r.n).length;
+    box.innerHTML = `<h3>Lu sur tes captures · ${N0(found.length)} objets</h3>
+      <p class="note">Vérifie les quantités avant d'appliquer.${unk ? ` ${unk} nom${unk > 1 ? 's' : ''} non reconnu${unk > 1 ? 's' : ''} : choisis l'objet ou laisse « ignorer ».` : ''}</p>
+      <div class="tbl inv-tbl"><table><thead><tr><th>Lu</th><th>Objet</th><th class="n">Quantité</th></tr></thead><tbody>
+      ${found.map((r, i) => `<tr class="${r.n ? '' : 'unk'}" data-i="${i}"><td>${esc(r.raw)}</td><td><select class="it" aria-label="Objet pour ${esc(r.raw)}">${itemOpts(r.n)}</select></td><td class="n"><input class="q" type="number" min="0" value="${r.q}" aria-label="Quantité de ${esc(r.raw)}"></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="qbtns" style="margin-top:10px"><button type="button" class="btn" id="inv-replace">Remplacer mon stock</button><button type="button" class="btn" id="inv-add">Ajouter à mon stock</button><button type="button" class="mini" id="inv-cancel">Annuler</button></div>`;
+    box.querySelectorAll('tr[data-i]').forEach(tr => {
+      const r = found[+tr.dataset.i];
+      tr.querySelector('.it').onchange = e => { r.n = e.target.value; tr.className = r.n ? '' : 'unk'; };
+      tr.querySelector('.q').onchange = e => { r.q = Math.max(0, Math.floor(+e.target.value || 0)); };
+    });
+    const apply = replace => {
+      if (replace) STOCK = {};
+      for (const r of found) if (r.n && r.q > 0) STOCK[r.n] = (STOCK[r.n] || 0) + r.q;
+      found = null; shots.forEach(s => URL.revokeObjectURL(s.url)); shots = [];
+      renderShots(); renderReview(); status('Stock mis à jour.'); changed();
+    };
+    $('#inv-replace').onclick = () => apply(true);
+    $('#inv-add').onclick = () => apply(false);
+    $('#inv-cancel').onclick = () => { found = null; renderReview(); };
+  }
+
+  function renderCur() {
+    const box = $('#inv-cur');
+    const rows = Object.entries(STOCK).sort((a, b) => T(a[0]).localeCompare(T(b[0]), 'fr'));
+    if (!rows.length) { box.innerHTML = '<h3>Mon stock actuel</h3><p class="note">Vide pour l\'instant.</p>'; return; }
+    box.innerHTML = `<h3>Mon stock actuel · ${N0(rows.length)} objets</h3>
+      <div class="tbl inv-tbl"><table><tbody>${rows.map(([n, q]) => `<tr data-n="${esc(n)}"><td><span class="nm">${esc(T(n))}</span></td><td class="n"><input class="q" type="number" min="0" value="${q}" aria-label="Stock de ${esc(T(n))}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="qbtns" style="margin-top:10px"><button type="button" class="btn" id="inv-clear">Vider mon stock</button></div>`;
+    box.querySelectorAll('tr[data-n]').forEach(tr => {
+      tr.querySelector('.q').onchange = e => { const v = Math.max(0, Math.floor(+e.target.value || 0)); if (v) STOCK[tr.dataset.n] = v; else delete STOCK[tr.dataset.n]; changed(); };
+    });
+    $('#inv-clear').onclick = () => { STOCK = {}; changed(); };
+  }
+
+  const PROMPT = `Ces images sont des captures d'écran de l'inventaire ou du coffre d'un joueur dans le jeu vidéo Lowbar Legends (interface en français ou en anglais).
+Relève chaque objet visible avec sa quantité. Les quantités abrégées se développent : 1,2K ou 1.2k = 1200, 3M = 3000000. Un objet sans nombre affiché vaut 1.
+Si le même objet apparaît sur plusieurs captures, ne le compte qu'une fois (garde la plus grande quantité). N'invente rien : ignore ce qui est illisible.
+Pour "name", utilise de préférence le nom anglais exact de cette liste (format "anglais | français") ; si aucun ne correspond, recopie le nom tel qu'il est affiché.
+${ITEMS.map(n => T(n) !== n ? `${n} | ${T(n)}` : n).join('\n')}
+
+Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250}, ...]`;
+
+  async function read() {
+    if (!sample || !shots.length) return;
+    $('#inv-read').disabled = true; status('Lecture en cours… (souvent 20 à 60 s)');
+    const all = new Map();
+    try {
+      for (let i = 0; i < shots.length; i += maxCount) {
+        const res = await sample.json(PROMPT, { images: shots.slice(i, i + maxCount).map(s => s.blob) });
+        if (!Array.isArray(res)) throw { code: 'invalid_json' };
+        for (const r of res) {
+          const raw = String(r?.name ?? '').trim(), q = Math.max(0, Math.floor(Number(r?.qty) || 0));
+          if (!raw || !q) continue;
+          const n = match(raw) || '';
+          const key = n || 'raw:' + norm(raw);
+          if (!all.has(key) || all.get(key).q < q) all.set(key, { raw: n ? T(n) : raw, n, q });
+        }
+      }
+      found = [...all.values()].sort((a, b) => (!a.n - !b.n) || a.raw.localeCompare(b.raw, 'fr'));
+      status(''); renderReview();
+    } catch (e) {
+      const msg = {
+        not_granted: 'Autorisation refusée : la page ne peut pas utiliser Claude.', sampling_disabled: 'Claude n\'est pas disponible pour ce compte.',
+        rate_limited: 'Trop de demandes ou limite d\'usage atteinte. Réessaie plus tard.', image_rejected: 'Image refusée : essaie une autre capture (PNG ou JPG).',
+        invalid_json: 'La réponse n\'était pas lisible. Réessaie, idéalement avec une capture plus serrée.', session_expired: 'Ta session claude.ai a expiré : reconnecte-toi.',
+        images_unavailable: 'L\'envoi d\'images n\'est pas disponible ici.', refused: 'Claude n\'a pas pu traiter ces images.',
+      }[e?.code] || 'La lecture a échoué. Réessaie.';
+      status(msg);
+      if (['not_granted', 'sampling_disabled', 'images_unavailable'].includes(e?.code)) { $('#inv-ai').hidden = true; $('#inv-noai').hidden = false; }
+    } finally { $('#inv-read').disabled = !shots.length; }
+  }
+
+  $('#inv-open').onclick = () => { renderCur(); renderReview(); dlg.showModal(); };
+  $('#inv-close').onclick = () => dlg.close();
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); addFiles(f); } });
+  const drop = $('#inv-drop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+  $('#inv-file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  $('#inv-read').onclick = read;
+  count();
+
+  // Lecture par Claude : seulement là où la page peut envoyer des images.
+  (async () => {
+    $('#inv-ai').hidden = true;
+    try {
+      sample = await window.claude?.use?.('sample');
+      const lim = sample ? await sample.limits().catch(() => null) : null;
+      if (lim?.images) { maxCount = Math.max(1, lim.images.maxCount || 1); $('#inv-ai').hidden = false; $('#inv-noai').hidden = true; }
+      else { sample = null; $('#inv-noai').hidden = false; }
+    } catch { sample = null; $('#inv-noai').hidden = false; }
+  })();
+}
+
+/* ---------- OBJETS (tous les objets par niveau + familiers) ---------- */
+{
+  const f = $('#f-obj');
+  $('#ob-skill').innerHTML = '<option value="">Toutes</option>' + skillOpts(Object.keys(D.skills));
+  const CAT = { gather: 'Récolte', craft: 'Fabrication', weapon: 'Arme', armor: 'Armure', tool: 'Outil', loot: 'Butin' };
+  const SLOT = { head: 'tête', body: 'torse', legs: 'jambes', shield: 'bouclier' };
+  const RAR = r => (D.fr.rarity && D.fr.rarity[r]) || r || '';
+  const frac = p => p > 0 ? '1/' + N0(1 / p) : '';
+  const ITEMS = new Map();
+  const add = (n, o) => { if (!ITEMS.has(n)) ITEMS.set(n, { n, use: [], ...o }); return ITEMS.get(n); };
+  for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) {
+    const it = add(t.n, { lv: t.l, cat: t.in ? 'craft' : 'gather', sk, how: `${SK(sk)} niv. ${t.l}${t.in ? ' · ' + Object.entries(t.in).map(([i, q]) => `${q} ${T(i)}`).join(' + ') : ''}${t.site ? ' · ' + T(t.site) : ''}` });
+    if (t.eff) it.use.push([t.eff.xp_pct ? `+${t.eff.xp_pct} % XP` : '', t.eff.speed_pct ? `+${t.eff.speed_pct} % vitesse` : '', t.eff.dmg_pct ? `+${t.eff.dmg_pct} % dégâts` : ''].filter(Boolean).join(', ') + ` pendant ${N0(t.eff.actions)} actions`);
+  }
+  for (const [n, h] of Object.entries(D.food)) add(n, { lv: 1, cat: 'craft', how: '' }).use.push(`soigne ${N0(h)} PV`);
+  for (const [n, e] of Object.entries(D.eq)) {
+    const boss = D.bosses.find(b => (b.weapons || []).includes(n));
+    const it = add(n, { lv: boss ? boss.req : e.wield_req, how: boss ? `butin : ${T(boss.n)} (${frac(boss.wdrop / boss.weapons.length)} par boss)` : '' });
+    it.cat = e.slot === 'weapon' ? 'weapon' : 'armor';
+    if (!it.sk && e.style) it.sk = e.style;
+    const req = needLv(n, e);
+    it.use.push(e.slot === 'weapon'
+      ? `${SK(e.style)} +${e.bonus}${e.damage_type ? ' ' + DMG(e.damage_type) : ''} · ${req > 1 ? `porter : niv. ${req}` : 'sans niveau requis'}${e.tuned_vs ? ' · +30 % contre son boss' : ''}`
+      : `${SLOT[e.slot] || e.slot}, garde ${e.guard} · porter : niv. ${e.wield_req}`);
+  }
+  for (const t of D.tools) {
+    const it = add(t.n, { lv: t.ul, how: t.lv > 1 ? `amélioration de ${T(t.base)} (écran Outils)` : '' });
+    Object.assign(it, { cat: 'tool', up: t.lv > 1, sk: t.sk });
+    it.use.push(`+${N2(t.sp)} % vitesse en ${SK(t.sk)} · dès le niv. ${t.ul}`);
+  }
+  for (const m of [...D.monsters, ...D.bosses]) {
+    for (const [n, p] of m.loot || []) {
+      const it = add(n, { lv: m.req, cat: 'loot', how: '' });
+      if (it.cat === 'loot') { it.lv = Math.min(it.lv, m.req); it.how = (it.how ? it.how + ', ' : 'butin : ') + `${T(m.n)} (${p >= 1 ? N1(p) : frac(p)} par victoire)`; }
+    }
+    if (m.rare && !D.petList.some(p => p.n === m.rare[0])) { const it = add(m.rare[0], { lv: m.req, cat: 'loot', how: '' }); if (!it.how) it.how = `rare : ${T(m.n)} (${frac(m.rare[1])})`; }
+  }
+  const ALL = [...ITEMS.values()].sort((a, b) => a.lv - b.lv || CAT[a.cat].localeCompare(CAT[b.cat]) || T(a.n).localeCompare(T(b.n), 'fr'));
+
+  const petHow = p => p.how === 'skill' ? `en entraînant ${SK(p.sk)} · environ ${N0(p.ref / p.c / 3600)} h de tâche par familier`
+    : p.how === 'diary' ? `journal ${(D.fr.diary && D.fr.diary[p.diary]) || p.diary}, palier Maître`
+    : `${T(p.src)} (niv. ${p.req}) · ${frac(p.ch)} ${p.how === 'boss' ? 'boss' : 'victoires'}`;
+  const petBonus = p => p.how === 'skill' ? `+${D.pets.skill.xp_pct} % XP en ${SK(p.sk)}`
+    : p.how === 'boss' ? `+${D.pets.boss.dmg_pct} % dégâts contre ${T(p.src)}` : '—';
+  const petSk = p => p.sk || (p.how === 'boss' || p.how === 'monster' ? 'slaying' : '');
+
+  const save = persist(f, 'obj');
+  function run() {
+    const q = norm($('#ob-q').value.trim()), cat = $('#ob-cat').value, sk = $('#ob-skill').value, up = $('#ob-up').checked;
+    let lo = clampL($('#ob-min').value), hi = clampL($('#ob-max').value); if (lo > hi) [lo, hi] = [hi, lo];
+    const hit = n => !q || norm(n + ' ' + T(n)).includes(q);
+    const items = cat === 'pets' ? [] : ALL.filter(it => (!cat || it.cat === cat) && (!sk || it.sk === sk) && it.lv >= lo && it.lv <= hi && (up || !it.up || q) && hit(it.n));
+    const pets = D.petList.filter(p => (!cat || cat === 'pets') && (!sk || p.sk === sk || (!p.sk && sk === petSk(p))) && hit(p.n));
+    let last = null;
+    const rows = items.map(it => {
+      const head = it.lv !== last ? `<tr><th colspan="4" style="background:var(--sunk);color:var(--ink);padding-left:8px">Niveau ${it.lv}</th></tr>` : '';
+      last = it.lv;
+      return head + `<tr><td><span class="nm">${esc(T(it.n))}</span>${T(it.n) !== it.n ? `<span class="sub">${esc(it.n)}</span>` : ''}</td>
+        <td>${CAT[it.cat]}${it.sk && it.cat !== 'loot' ? `<span class="sub">${esc(SK(it.sk))}</span>` : ''}</td>
+        <td>${esc(it.how || '—')}</td><td>${esc(it.use.join(' · ') || '—')}</td></tr>`;
+    }).join('');
+    $('#r-obj').innerHTML = `
+      <div class="head">
+        ${hero('Objets trouvés', N0(items.length), `niveaux ${lo} à ${hi}`)}
+        <div class="kpis">${kpi('Familiers', `${pets.length} / ${D.petList.length}`)}${kpi('Objets dans le jeu', N0(ALL.filter(i => !i.up).length))}</div>
+      </div>
+      ${pets.length ? `<div><h3>Familiers <span class="c">${pets.length}</span></h3>
+      <div class="tbl"><table><thead><tr><th>Familier</th><th>Comment l'obtenir</th><th>Bonus quand il est actif</th><th>Rareté</th></tr></thead><tbody>
+      ${pets.map(p => `<tr><td><span class="nm">${esc(T(p.n))}</span>${T(p.n) !== p.n ? `<span class="sub">${esc(p.n)}</span>` : ''}</td><td>${esc(petHow(p))}</td><td>${esc(petBonus(p))}</td><td>${esc(RAR(p.rar)) || '—'}${p.mk ? '' : '<span class="sub">lié au compte</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="note" style="margin-top:8px">Un seul familier actif à la fois. Les familiers ne sortent jamais des coffres.</p></div>` : ''}
+      ${cat === 'pets' ? '' : items.length ? `<div><h3>Objets par niveau <span class="c">${items.length}</span></h3>
+      <div class="tbl" style="max-height:80vh"><table><thead><tr><th>Objet</th><th>Type</th><th>Comment l'obtenir</th><th>Utilisation</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+      : '<p class="empty">Aucun objet ne correspond à ces filtres.</p>'}`;
+  }
+  f.addEventListener('input', () => { save(); run(); });
+  run();
+}
+
+/* ---------- tabs (hash routing) ---------- */
+const panes = ['progression', 'taches', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
+function show() {
+  const h = location.hash.slice(1);
+  const cur = panes.includes(h) ? h : 'progression';
+  panes.forEach(p => { $('#p-' + p).hidden = p !== cur; });
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'page' : 'false'));
+}
+window.addEventListener('hashchange', show);
+show();
+})();
+</script>
+
+</html>

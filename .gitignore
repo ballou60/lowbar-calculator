@@ -1,0 +1,13 @@
+# sorties de compilation de l'application Windows
+desktop/bin/
+desktop/obj/
+desktop/dist/
+
+# fichiers web recopies par desktop/build.ps1
+desktop/assets/index.html
+desktop/assets/data.json
+
+# divers Windows / editeurs
+Thumbs.db
+desktop.ini
+.vscode/

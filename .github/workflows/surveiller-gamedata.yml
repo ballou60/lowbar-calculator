@@ -1,0 +1,52 @@
+name: Surveiller les donnees du jeu
+
+# Compare chaque jour les donnees publiques du jeu a l'empreinte enregistree.
+# Quand elles bougent, une issue est ouverte : c'est le signal qu'il faut
+# regenerer data.json. Ce workflow ne touche jamais a data.json lui-meme.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Telecharger les donnees publiques
+        run: curl -fsSL --retry 3 https://lowbar.westgames.no/gamedata -o gamedata.json
+
+      - name: Comparer a l'empreinte enregistree
+        id: comparer
+        run: node .github/scripts/comparer-gamedata.mjs gamedata.json tools/gamedata.stamp.json
+
+      # L'issue d'abord : meme si l'enregistrement echoue, tu es prevenu.
+      - name: Ouvrir une issue si rien n'est deja signale
+        if: steps.comparer.outputs.change == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITRE: Donnees du jeu modifiees (version ${{ steps.comparer.outputs.version }})
+        run: |
+          deja=$(gh issue list --state open --search 'in:title "Donnees du jeu modifiees"' --json number --jq 'length')
+          if [ "$deja" != "0" ]; then
+            echo "Une issue est deja ouverte, rien a faire."
+            exit 0
+          fi
+          gh issue create --title "$TITRE" --body-file corps-issue.md
+
+      - name: Enregistrer la nouvelle empreinte
+        if: steps.comparer.outputs.change == 'oui'
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tools/gamedata.stamp.json
+          git commit -m "Donnees du jeu : empreinte ${{ steps.comparer.outputs.version }}"
+          git push
+
+      - name: Resume dans le recapitulatif de l'execution
+        run: echo "${{ steps.comparer.outputs.resume }}" >> "$GITHUB_STEP_SUMMARY"

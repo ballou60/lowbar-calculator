@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>LowbarCalculator</RootNamespace>
+    <AssemblyName>Calculateur Lowbar Legends</AssemblyName>
+    <Product>Calculateur Lowbar Legends</Product>
+    <AssemblyTitle>Calculateur Lowbar Legends</AssemblyTitle>
+    <Company>Projet de fan</Company>
+    <Version>1.0.0</Version>
+    <Copyright>Calculateur non officiel. Lowbar Legends appartient a westgames.no.</Copyright>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <!-- Un seul fichier : les DLL natives (WebView2Loader, WinForms/WPF) vont dans l'exe. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <!-- Le paquet WebView2 apporte aussi sa variante WPF, inutile ici et source d'un
+       conflit de versions sur WindowsBase. On l'ecarte avant la resolution. -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- La page, les donnees et les polices sont embarquees dans l'exe. -->
+  <ItemGroup>
+    <EmbeddedResource Include="assets\**\*" LogicalName="web/$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\','/'))" />
+  </ItemGroup>
+
+</Project>
