@@ -31,6 +31,9 @@ html{-webkit-text-size-adjust:100%}body{margin:0;padding:0 16px}
   --gold:#e8b64c; --gold-bg:#2c2414;
   --good:#6fce6f; --warn:#e0a95d; --bad:#ef5d5d; --rare:#8fe0d0; color-scheme:dark}
 *{box-sizing:border-box}
+/* L'attribut hidden doit l'emporter : sans ça, une règle display: du style ci-dessous
+   (section.pane, .grp…) annule le display:none du navigateur et tout reste visible. */
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
