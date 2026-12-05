@@ -1,3 +1,5 @@
+*__Français__ · [English](README.en.md)*
+
 # Calculateur Lowbar Legends
 
 ### → **[Ouvrir le calculateur](https://ballou60.github.io/lowbar-calculator/)**

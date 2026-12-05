@@ -1,0 +1,57 @@
+*[Français](README.md) · **English***
+
+# Lowbar Legends Calculator
+
+### → **[Open the calculator](https://ballou60.github.io/lowbar-calculator/)**
+
+An unofficial calculator for **Lowbar Legends**. Nothing to install, no account to create:
+open the link and use it.
+
+**The calculator's interface is in French.** The numbers, tables and controls are
+straightforward to follow, but the labels and item names are French only for now.
+
+## What it works out
+
+- **Progression** — how long and how many actions it takes to get from one level to another,
+  in any skill, counting your tool, potion, homestead, clan hall and pet.
+- **Tâches** (Tasks) — which task gives the most XP per hour at your level, and what the next
+  level unlocks.
+- **Combat** — the best target for your gear, with hit chance, kills per hour, XP/h and drops.
+  Monsters and bosses.
+- **Fabrication** (Crafting) — list what you want to make and it walks the whole chain back to
+  tell you what to gather. One button adds all five tools of a tier at once.
+- **Outils** (Tools) — the full cost of taking a tool from the level you have to the level you
+  want, with or without the chain from Bronze.
+- **Table d'XP** (XP table) — total XP for every level up to 120.
+- **Objets** (Items) — every item in the game by level, with pets and their bonus.
+
+## Your data stays with you
+
+Your stock and settings are kept in your browser (`localStorage`). Nothing is sent to a
+server, there is no account, and nobody else sees what you type. The trade-off: your data
+does not follow you from one device to another.
+
+## Game version
+
+Up to date for game **1.0.21** (checked 2026-12-05). The values come from the game's public
+data file. A daily check flags any change to that file, and fixes go live straight after.
+
+## Windows app
+
+The calculator also exists as a standalone Windows app: a single `.exe`, no installation, and
+it works **offline**. It is built from [desktop/](desktop/) — see
+[desktop/README.en.md](desktop/README.en.md).
+
+## Found a bug, a wrong number, or have an idea?
+
+Open an [issue](https://github.com/ballou60/lowbar-calculator/issues). If a figure looks wrong,
+say which one and what you see in game — that helps most.
+
+## Credits
+
+Lowbar Legends and its data belong to its developer ([westgames.no](https://westgames.no)).
+This calculator is a fan project with no connection to the studio.
+
+---
+
+Want to change the calculator or update the data? See [MAINTENANCE.en.md](MAINTENANCE.en.md).

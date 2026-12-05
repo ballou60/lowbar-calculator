@@ -1,3 +1,5 @@
+*__Français__ · [English](MAINTENANCE.en.md)*
+
 # Maintenance
 
 Tout ce qui sert à faire tourner le projet. Les joueurs n'ont pas besoin de cette page :

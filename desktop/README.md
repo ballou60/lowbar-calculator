@@ -1,3 +1,5 @@
+*__Français__ · [English](README.en.md)*
+
 # Application Windows (WebView2)
 
 La même page, dans une vraie fenêtre Windows. Un seul `.exe`, rien à installer, et
