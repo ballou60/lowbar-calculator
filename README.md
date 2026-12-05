@@ -24,10 +24,19 @@ La page charge `data.json` avec `fetch`. Si tu double-cliques sur `index.html`, 
 
 Autre solution, dans un terminal ouvert sur ce dossier : `npx serve .` ou `python -m http.server`.
 
-## Publier en public (gratuit)
+## Site en ligne
 
-- **GitHub Pages** : crée un dépôt, envoie `index.html` et `data.json`, puis va dans Settings → Pages → Deploy from branch → `main` / `/ (root)`. Le site sera à `https://<ton-pseudo>.github.io/<nom-du-depot>/`.
-- **Netlify Drop** (sans compte Git) : va sur https://app.netlify.com/drop et glisse-dépose ce dossier.
+Le site est publié par GitHub Pages et se met à jour tout seul : **tout `git push` sur `main`
+qui touche `index.html` ou `data.json` republie le site en une minute environ.** Rien à faire
+de plus, pas de bouton à cliquer.
+
+Le workflow est [.github/workflows/deploy.yml](.github/workflows/deploy.yml). Il refuse de
+publier si `data.json` est illisible, ce qui évite de mettre un site cassé en ligne. L'onglet
+**Actions** du dépôt montre chaque publication ; l'adresse du site apparaît dans
+**Settings → Pages**.
+
+Pour publier à la main sans rien modifier : onglet **Actions** → *Publier sur GitHub Pages*
+→ **Run workflow**.
 
 ## Limites hors de claude.ai
 
@@ -36,7 +45,21 @@ Autre solution, dans un terminal ouvert sur ce dossier : `npx serve .` ou `pytho
 
 ## Mettre à jour après un patch du jeu
 
-`data.json` reflète le jeu au 27/11/2026. Après une mise à jour du jeu, demande à Claude de régénérer `data.json` depuis `https://lowbar.westgames.no/gamedata` et le fichier `resources/data/locales/french.json` du jeu.
+`data.json` reflète le jeu au 27/11/2026.
+
+**Tu es prévenu automatiquement.** Chaque jour à 6 h 17 UTC, le workflow
+[surveiller-gamedata.yml](.github/workflows/surveiller-gamedata.yml) compare les données
+publiques du jeu à l'empreinte enregistrée dans [tools/gamedata.stamp.json](tools/gamedata.stamp.json).
+Si elles ont bougé, il ouvre une issue dans le dépôt (une seule à la fois, pas de spam) et
+enregistre la nouvelle empreinte. Il ne touche jamais à `data.json`.
+
+Ensuite, à faire :
+
+1. Demande à Claude de régénérer `data.json` depuis `https://lowbar.westgames.no/gamedata`
+   et le fichier `resources/data/locales/french.json` du jeu.
+2. `git add data.json && git commit -m "Donnees du jeu <version>" && git push`
+   → le site est à jour tout seul.
+3. Pour l'application Windows : `cd desktop` puis `.\build.ps1`, et rediffuse le `.exe`.
 
 ## Crédits
 
