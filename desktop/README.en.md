@@ -52,6 +52,12 @@ cd desktop
 Fonts link for the local fonts, then publishes to `dist\`. **After changing `index.html` or
 `data.json`, re-run `build.ps1`** — the files in `assets\` are generated, don't edit them by hand.
 
+## License
+
+Copyright © 2026 ballou60, all rights reserved: the app is distributed as it is, and any copy
+or repackaging needs my prior permission — see [LICENSE.md](../LICENSE.md). The bundled fonts
+keep their own license (SIL Open Font).
+
 ## Files
 
 - `build.ps1` — stages the web files and publishes the executable.

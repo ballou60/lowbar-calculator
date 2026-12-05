@@ -52,6 +52,17 @@ d'installation, et il marche **hors ligne**. Elle se construit depuis le dossier
 Ouvre une [issue](https://github.com/ballou60/lowbar-calculator/issues). Si c'est un chiffre
 qui te semble faux, dis lequel et ce que tu vois en jeu : c'est ce qui aide le plus.
 
+## Licence
+
+**Copyright © 2026 ballou60. Tous droits réservés.** Le calculateur est à toi pour t'en
+servir, en ligne ou dans l'application Windows, autant que tu veux. En revanche, le copier,
+le republier ailleurs, le modifier ou l'intégrer à autre chose demande mon accord préalable :
+ouvre une [issue](https://github.com/ballou60/lowbar-calculator/issues) pour le demander.
+Le détail est dans [LICENSE.md](LICENSE.md).
+
+Le dépôt est public pour que le calculateur reste lisible et vérifiable — public ne veut pas
+dire libre de droits.
+
 ## Crédits
 
 Lowbar Legends et ses données appartiennent à leur développeur ([westgames.no](https://westgames.no)).

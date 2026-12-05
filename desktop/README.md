@@ -55,6 +55,12 @@ Google Fonts par les polices locales, puis publie dans `dist\`. **Après une mis
 `index.html` ou de `data.json`, relance `build.ps1`** : les fichiers d'`assets\` sont générés,
 ne les modifie pas à la main.
 
+## Licence
+
+Copyright © 2026 ballou60, tous droits réservés : l'application se distribue telle quelle,
+et toute copie ou redécoupe demande mon accord préalable — voir [LICENSE.md](../LICENSE.md).
+Les polices embarquées gardent leur propre licence (SIL Open Font).
+
 ## Fichiers
 
 - `build.ps1` — prépare les fichiers web et publie l'exécutable.

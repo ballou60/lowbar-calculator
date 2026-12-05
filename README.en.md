@@ -49,6 +49,17 @@ it works **offline**. It is built from [desktop/](desktop/) — see
 Open an [issue](https://github.com/ballou60/lowbar-calculator/issues). If a figure looks wrong,
 say which one and what you see in game — that helps most.
 
+## License
+
+**Copyright © 2026 ballou60. All rights reserved.** The calculator is yours to use, online or
+in the Windows app, as much as you like. Copying it, republishing it elsewhere, modifying it
+or embedding it in something else needs my prior permission — open an
+[issue](https://github.com/ballou60/lowbar-calculator/issues) to ask. The details are in
+[LICENSE.md](LICENSE.md).
+
+The repository is public so the calculator stays readable and verifiable — public does not
+mean free to reuse.
+
 ## Credits
 
 Lowbar Legends and its data belong to its developer ([westgames.no](https://westgames.no)).
