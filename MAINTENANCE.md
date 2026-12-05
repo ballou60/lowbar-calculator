@@ -82,10 +82,19 @@ contre aucune source publique.
    → le site se republie seul.
 4. Pour l'application Windows : `cd desktop` puis `.\build.ps1`.
 
-## Import d'inventaire par capture d'écran
+## Import d'inventaire
 
-Cette fonction envoie les captures à Claude, ce qui ne marche que sur claude.ai. Partout
-ailleurs — site public, application Windows — la page affiche un message à la place et
-tout le reste fonctionne, y compris le stock saisi à la main.
+Deux chemins, dans le panneau *Inventaire* :
 
-Le code teste `window.claude?.use?.('sample')` et bascule sur le message si l'appel échoue.
+**Depuis un texte** (`#inv-txt`) — marche partout, y compris hors ligne. `parseTexte()` lit
+trois formes par ligne : `nom <séparateur> quantité`, `quantité nom`, et un nom seul qui vaut 1.
+`qteDe()` accepte les séparateurs de milliers du jeu (`1 234`, `1,234`, `1.234`) et les
+abrégés (`12,5k`, `3M`). Les noms sont rapprochés via `byNorm`, qui contient les clés
+anglaises **et** les noms français, après normalisation sans accents ni ponctuation ; une
+ligne non reconnue est gardée avec un sélecteur à corriger à la main. Les doublons
+s'additionnent.
+
+**Depuis des captures d'écran** (`#inv-ai`) — envoie les images à Claude, ce qui ne marche
+que sur claude.ai. Partout ailleurs, ce bloc affiche un message à la place ; le code teste
+`window.claude?.use?.('sample')` et bascule si l'appel échoue. L'import texte, lui, reste
+disponible.

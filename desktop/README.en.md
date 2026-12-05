@@ -33,8 +33,9 @@ On first launch Windows SmartScreen may warn you, because the executable isn't s
 ## Known limitation
 
 **Inventory import from screenshots** goes through Claude, which is only reachable from
-claude.ai. In the app, that panel shows a message instead; entering stock by hand works
-normally.
+claude.ai: in the app, that block shows a message instead. The **text import** just below it
+works offline as usual — paste your bag's list or drop a `.txt` file — and so does entering
+stock by hand.
 
 ## Rebuilding
 

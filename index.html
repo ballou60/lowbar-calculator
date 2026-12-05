@@ -163,6 +163,11 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
 .thumbs figure{position:relative;margin:0}
 .thumbs img{height:84px;border-radius:6px;border:1px solid var(--line);display:block}
 .thumbs button{position:absolute;top:3px;right:3px;padding:0 6px}
+#inv-txt{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#inv-txt h3{font-size:14px;margin:0 0 6px}
+#inv-txt-in{width:100%;font:inherit;font-family:var(--f-num);font-size:12.5px;line-height:1.5;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;min-height:92px}
+#inv-txt-in:hover{border-color:var(--line2)}
+#inv-txt .qbtns{margin-top:10px}
 #inv-review,#inv-cur{margin-top:16px}
 #inv-review h3,#inv-cur h3{font-size:14px;margin:0 0 8px}
 .inv-tbl input.q{width:110px;padding:4px 7px;text-align:right;font-size:12.5px}
@@ -217,6 +222,14 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
     <div class="drop" id="inv-drop" tabindex="0">Colle (Ctrl + V) ou dépose tes captures ici<br><label class="mini">ou choisis des fichiers<input type="file" id="inv-file" accept="image/*" multiple hidden></label></div>
     <div class="thumbs" id="inv-thumbs"></div>
     <div class="qbtns"><button type="button" class="btn" id="inv-read" disabled>Lire les captures</button><span class="note" id="inv-status" role="status"></span></div>
+  </div>
+  <div id="inv-txt">
+    <h3>Importer depuis un texte</h3>
+    <p class="note">Dans le jeu, ouvre ton sac et utilise « Copier mes objets en texte », puis colle le résultat ici. Un fichier .txt déposé sur la zone marche aussi.</p>
+    <textarea id="inv-txt-in" rows="6" spellcheck="false" aria-label="Liste d'objets à lire" placeholder="Bûche de chêne x1 234
+Minerai de fer : 850
+120 Barre de bronze"></textarea>
+    <div class="qbtns"><button type="button" class="btn" id="inv-txt-read">Lire le texte</button><label class="mini">ou choisis un fichier .txt<input type="file" id="inv-txt-file" accept=".txt,text/plain" hidden></label><span class="note" id="inv-txt-status" role="status"></span></div>
   </div>
   <div id="inv-review"></div>
   <div id="inv-cur"></div>
@@ -410,6 +423,22 @@ const DICT = {
   'Colle (Ctrl + V) ou dépose tes captures ici': 'Paste (Ctrl + V) or drop your screenshots here',
   'ou choisis des fichiers': 'or choose files', 'Lire les captures': 'Read the screenshots',
   'Lecture en cours… (souvent 20 à 60 s)': 'Reading… (usually 20 to 60 s)',
+  // import par texte
+  'Importer depuis un texte': 'Import from text',
+  'Dans le jeu, ouvre ton sac et utilise « Copier mes objets en texte », puis colle le résultat ici. Un fichier .txt déposé sur la zone marche aussi.':
+    'In game, open your bag and use “Copy your items as text”, then paste the result here. Dropping a .txt file on the area works too.',
+  "Liste d'objets à lire": 'Item list to read',
+  'Lire le texte': 'Read the text', 'ou choisis un fichier .txt': 'or choose a .txt file',
+  'Aucun objet reconnu dans ce texte.': 'No item recognised in this text.',
+  '{n} objets lus.': '{n} items read.',
+  '{n} lignes lues, {k} à corriger ci-dessous.': '{n} lines read, {k} to fix below.',
+  'Fichier illisible.': 'Could not read the file.',
+  'Lu dans ton texte · {n} objets': 'Read from your text · {n} items',
+  'Lu sur tes captures · {n} objets': 'Read from your screenshots · {n} items',
+  "Vérifie les quantités avant d'appliquer.": 'Check the quantities before applying.',
+  "{k} nom non reconnu : choisis l'objet ou laisse « ignorer ».": '{k} name not recognised: pick the item or leave it on “ignore”.',
+  "{k} noms non reconnus : choisis l'objet ou laisse « ignorer ».": '{k} names not recognised: pick the item or leave them on “ignore”.',
+  'Lu': 'Read', '— ignorer —': '— ignore —',
   'Stock mis à jour.': 'Stock updated.', 'Mon stock actuel': 'My current stock',
   'Mon stock actuel · {n} objets': 'My current stock · {n} items',
   "Vide pour l'instant.": 'Empty for now.', 'Remplacer mon stock': 'Replace my stock',
@@ -1276,7 +1305,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const changed = () => { store.set('stock', STOCK); count(); renderCur(); window.dispatchEvent(new Event('llc-stock')); };
   window.addEventListener('llc-stockcount', () => { count(); if (dlg.open) renderCur(); });
 
-  let shots = [], found = null, sample = null, maxCount = 5;
+  let shots = [], found = null, foundSrc = 'img', sample = null, maxCount = 5;
   const status = t => { $('#inv-status').textContent = t; };
 
   function renderShots() {
@@ -1291,8 +1320,85 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     $('#inv-read').disabled = !shots.length;
   }
   function addFiles(list) {
-    for (const f of list) if (f.type?.startsWith('image/')) shots.push({ blob: f, url: URL.createObjectURL(f) });
+    for (const f of list) {
+      if (f.type?.startsWith('image/')) shots.push({ blob: f, url: URL.createObjectURL(f) });
+      else if (f.type === 'text/plain' || /\.txt$/i.test(f.name || '')) readTxtFile(f);
+    }
     renderShots(); if (shots.length) status('');
+  }
+
+  /* ---------- import par texte ----------
+     Tolérant : « Objet x1 234 », « Objet : 850 », « 120 Objet », tabulations,
+     puces, séparateurs de milliers, et les abrégés 1,2k / 3M du jeu. */
+  const txtStatus = m => { $('#inv-txt-status').textContent = m; };
+  const SUFFIXES = { k: 1e3, m: 1e6 };
+
+  function qteDe(s) {
+    const m = String(s).match(/^([\d][\d   ,.]*)\s*([km])?$/i);
+    if (!m) return null;
+    let brut = m[1].replace(/[   ]/g, '');
+    const suf = m[2] && SUFFIXES[m[2].toLowerCase()];
+    if (suf) {
+      // avec un suffixe, le séparateur restant est forcément décimal : 1,2k = 1200
+      const v = parseFloat(brut.replace(',', '.'));
+      return isFinite(v) ? Math.round(v * suf) : null;
+    }
+    // sans suffixe, virgules et points ne séparent que les milliers
+    const v = parseInt(brut.replace(/[,.]/g, ''), 10);
+    return isFinite(v) ? v : null;
+  }
+
+  function parseTexte(txt) {
+    const lignes = [];
+    for (let ligne of String(txt).split(/\r?\n/)) {
+      ligne = ligne.replace(/^[\s•\-*·—–>|]+/, '').replace(/\s+$/, '');
+      if (!ligne) continue;
+
+      let nom = null, q = null;
+      // 1. « Objet <séparateur> 1 234 » : on coupe au dernier séparateur
+      let m = ligne.match(/^(.*?)[\s:：=\-–—\t]*(?:x|×|\*)?\s*([\d][\d   ,.]*\s*[km]?)$/i);
+      if (m && m[1].trim()) { nom = m[1]; q = qteDe(m[2].trim()); }
+      // 2. « 120 Objet » ou « 120x Objet »
+      if (q == null) {
+        m = ligne.match(/^([\d][\d   ,.]*\s*[km]?)\s*(?:x|×|\*)?\s+(.+)$/i);
+        if (m) { q = qteDe(m[1].trim()); nom = m[2]; }
+      }
+      // 3. un nom seul vaut 1
+      if (q == null) { nom = ligne; q = 1; }
+      if (q == null || !nom) continue;
+
+      nom = nom.replace(/[\s:：=\-–—]+$/, '').replace(/^[\s:：=]+/, '').trim();
+      if (!nom || !/[a-zà-ÿ]/i.test(nom)) continue;
+      lignes.push({ raw: ligne.trim(), n: match(nom) || null, q: Math.max(0, q) });
+    }
+    // un même objet cité deux fois : on additionne
+    const fusion = new Map();
+    const sortie = [];
+    for (const r of lignes) {
+      if (!r.n) { sortie.push(r); continue; }
+      if (fusion.has(r.n)) { fusion.get(r.n).q += r.q; continue; }
+      fusion.set(r.n, r); sortie.push(r);
+    }
+    return sortie;
+  }
+
+  function lireTexte(txt) {
+    const res = parseTexte(txt);
+    found = res.length ? res : null;
+    foundSrc = 'txt';
+    renderReview();
+    const inconnus = res.filter(r => !r.n).length;
+    txtStatus(!res.length ? t('Aucun objet reconnu dans ce texte.')
+      : inconnus ? t2('{n} lignes lues, {k} à corriger ci-dessous.', { n: N0(res.length), k: N0(inconnus) })
+      : t2('{n} objets lus.', { n: N0(res.length) }));
+    $('#inv-review').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function readTxtFile(f) {
+    const fr = new FileReader();
+    fr.onload = () => { $('#inv-txt-in').value = String(fr.result || ''); lireTexte(fr.result); };
+    fr.onerror = () => txtStatus(t('Fichier illisible.'));
+    fr.readAsText(f);
   }
 
   function renderReview() {
@@ -1300,8 +1406,8 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     if (!found) { box.innerHTML = ''; return; }
     if (!found.length) { box.innerHTML = '<p class="warnbox">Aucun objet lu sur ces captures. Essaie une capture plus serrée sur la grille d\'objets.</p>'; return; }
     const unk = found.filter(r => !r.n).length;
-    box.innerHTML = `<h3>Lu sur tes captures · ${N0(found.length)} objets</h3>
-      <p class="note">Vérifie les quantités avant d'appliquer.${unk ? ` ${unk} nom${unk > 1 ? 's' : ''} non reconnu${unk > 1 ? 's' : ''} : choisis l'objet ou laisse « ignorer ».` : ''}</p>
+    box.innerHTML = `<h3>${foundSrc === 'txt' ? t2('Lu dans ton texte · {n} objets', { n: N0(found.length) }) : t2('Lu sur tes captures · {n} objets', { n: N0(found.length) })}</h3>
+      <p class="note">${t("Vérifie les quantités avant d'appliquer.")}${unk ? ' ' + t2(unk > 1 ? "{k} noms non reconnus : choisis l'objet ou laisse « ignorer »." : "{k} nom non reconnu : choisis l'objet ou laisse « ignorer ».", { k: unk }) : ''}</p>
       <div class="tbl inv-tbl"><table><thead><tr><th>Lu</th><th>Objet</th><th class="n">Quantité</th></tr></thead><tbody>
       ${found.map((r, i) => `<tr class="${r.n ? '' : 'unk'}" data-i="${i}"><td>${esc(r.raw)}</td><td><select class="it" aria-label="${esc(t2('Objet pour {n}', { n: r.raw }))}">${itemOpts(r.n)}</select></td><td class="n"><input class="q" type="number" min="0" value="${r.q}" aria-label="${esc(t2('Quantité de {n}', { n: r.raw }))}"></td></tr>`).join('')}
       </tbody></table></div>
@@ -1359,7 +1465,8 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
           if (!all.has(key) || all.get(key).q < q) all.set(key, { raw: n ? T(n) : raw, n, q });
         }
       }
-      found = [...all.values()].sort((a, b) => (!a.n - !b.n) || a.raw.localeCompare(b.raw, 'fr'));
+      found = [...all.values()].sort((a, b) => (!a.n - !b.n) || a.raw.localeCompare(b.raw, LOC));
+      foundSrc = 'img';
       status(''); renderReview();
     } catch (e) {
       const msg = {
@@ -1383,6 +1490,9 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
   $('#inv-file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('#inv-read').onclick = read;
+  $('#inv-txt-read').onclick = () => lireTexte($('#inv-txt-in').value);
+  $('#inv-txt-file').onchange = e => { const f = e.target.files[0]; if (f) readTxtFile(f); e.target.value = ''; };
+  $('#inv-txt-in').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); lireTexte(e.target.value); } });
   count();
 
   // Lecture par Claude : seulement là où la page peut envoyer des images.

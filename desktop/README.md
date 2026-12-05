@@ -35,8 +35,9 @@ l'exécutable n'est pas signé : *Informations complémentaires* → *Exécuter 
 ## Limite connue
 
 L'**import d'inventaire par capture d'écran** passe par Claude, qui n'est accessible que
-depuis claude.ai. Dans l'application, le panneau affiche un message à la place ; la saisie
-du stock à la main marche normalement.
+depuis claude.ai : dans l'application, ce bloc affiche un message à la place. L'**import
+depuis un texte** juste en dessous marche normalement hors ligne — colle la liste de ton sac
+ou dépose un fichier `.txt` — tout comme la saisie du stock à la main.
 
 ## Reconstruire
 

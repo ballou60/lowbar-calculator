@@ -80,10 +80,17 @@ reported, not counted as errors. Those five can't be checked against any public 
    → the site republishes itself.
 4. For the Windows app: `cd desktop` then `.\build.ps1`.
 
-## Inventory import from screenshots
+## Inventory import
 
-This feature sends screenshots to Claude, which only works on claude.ai. Everywhere else —
-the public site, the Windows app — the page shows a message instead and everything else keeps
-working, including stock entered by hand.
+Two routes, in the *Inventory* panel:
 
-The code tests `window.claude?.use?.('sample')` and falls back to the message when the call fails.
+**From text** (`#inv-txt`) — works everywhere, offline included. `parseTexte()` reads three
+shapes per line: `name <separator> quantity`, `quantity name`, and a bare name meaning 1.
+`qteDe()` accepts the game's thousands separators (`1 234`, `1,234`, `1.234`) and its short
+forms (`12.5k`, `3M`). Names are matched through `byNorm`, which holds the English keys **and**
+the French names, normalised without accents or punctuation; an unrecognised line is kept with
+a dropdown to fix by hand. Duplicates are summed.
+
+**From screenshots** (`#inv-ai`) — sends the images to Claude, which only works on claude.ai.
+Everywhere else that block shows a message instead; the code tests `window.claude?.use?.('sample')`
+and falls back when the call fails. Text import stays available.

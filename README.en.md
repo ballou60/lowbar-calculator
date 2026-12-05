@@ -23,6 +23,9 @@ The page opens in your browser's language by default.
   or without the chain from Bronze.
 - **XP table** — total XP for every level up to 120.
 - **Items** — every item in the game by level, with pets and their bonus.
+- **Inventory** — paste your bag's list (or drop a `.txt` file) and your stock fills itself in:
+  the game's own quantity formats are read as they are (`x1 234`, `: 850`, `12.5k`), and both
+  English and French item names work.
 
 ## Your data stays with you
 
