@@ -26,6 +26,8 @@ Autre solution, dans un terminal ouvert sur ce dossier : `npx serve .` ou `pytho
 
 ## Site en ligne
 
+**https://ballou60.github.io/lowbar-calculator/**
+
 Le site est publié par GitHub Pages et se met à jour tout seul : **tout `git push` sur `main`
 qui touche `index.html` ou `data.json` republie le site en une minute environ.** Rien à faire
 de plus, pas de bouton à cliquer.
