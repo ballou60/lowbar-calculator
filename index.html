@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calculateur Lowbar Legends</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=VT323&display=swap">
 <style>
@@ -60,7 +64,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,su
 /* workbench */
 section.pane{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px;padding-top:28px;align-items:start}
 @media (max-width:860px){section.pane{grid-template-columns:minmax(0,1fr);gap:24px}}
-aside.ctl{display:grid;gap:22px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
+aside.ctl{display:grid;gap:22px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--barh,120px))}
 @media (max-width:860px){aside.ctl{position:static}}
 .grp{display:grid;gap:10px}
 .lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
@@ -77,6 +81,8 @@ details.adv>summary::after{content:"";width:6px;height:6px;border-right:1.5px so
 details.adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
 details.adv>.grp{margin-top:10px}
 .hint{font-size:12px;color:var(--faint);margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.eqrow .fld:has(.sr){align-self:end}
 .addrow{align-items:end}
 .mlist input.q,.mlist select.lv{width:92px;padding:4px 7px;text-align:right;font-size:12.5px}
 
@@ -151,10 +157,14 @@ tr.done .nm{text-decoration:line-through}
 td.mid{vertical-align:middle}
 textarea.qtxt{width:100%;min-height:140px;font-family:var(--f-num);font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:10px;margin-top:10px}
 footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);display:grid;gap:4px}
-.invbtn{margin:0 0 10px auto}
+.hbtns{display:flex;gap:8px;align-items:center;margin:0 0 10px auto}
+.hbtns .btn{white-space:nowrap}
+/* les onglets ont leur propre ligne, sous le logo et les boutons : ils ne sont jamais écrasés, quelle que soit la langue */
+nav.tabs{order:3;flex-basis:100%}
+@media (max-width:700px){.hbtns{margin-left:0}}
 #inv-count:not(:empty){margin-left:6px;font-family:var(--f-num);color:var(--gold)}
-dialog#inv{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:20px}
-dialog#inv::backdrop{background:rgba(0,0,0,.55)}
+dialog#inv,dialog#perso{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:20px}
+dialog#inv::backdrop,dialog#perso::backdrop{background:rgba(0,0,0,.55)}
 .inv-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .inv-head h2{margin:0;font-family:var(--f-display);font-size:28px;font-weight:400;color:var(--gold)}
 .drop{border:1.5px dashed var(--line2);border-radius:10px;padding:22px 14px;text-align:center;color:var(--dim);font-size:13.5px;line-height:2;margin:10px 0}
@@ -169,6 +179,13 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
 #inv-txt-in:hover{border-color:var(--line2)}
 #inv-txt .qbtns{margin-top:10px}
 #inv-review,#inv-cur{margin-top:16px}
+#perso h3{font-size:14px;margin:22px 0 8px}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lvgrp{margin-top:6px}
+.lvgrp .lbl{display:block;margin:10px 0 6px}
+.eqrow{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:6px;align-items:end}
+.delta{font-family:var(--f-num);font-size:11.5px;margin-left:6px}
+.delta.up{color:var(--good)}.delta.down{color:var(--bad)}
 #inv-review h3,#inv-cur h3{font-size:14px;margin:0 0 8px}
 .inv-tbl input.q{width:110px;padding:4px 7px;text-align:right;font-size:12.5px}
 .inv-tbl select{padding:4px 7px;font-size:12.5px}
@@ -211,7 +228,11 @@ dialog#inv::backdrop{background:rgba(0,0,0,.55)}
       </svg>
     </button>
   </div>
-  <button type="button" class="btn invbtn" id="inv-open">Inventaire<span id="inv-count"></span></button>
+  <div class="hbtns">
+    <button type="button" class="btn" id="share" title="Copier un lien vers ce calcul">Partager</button>
+    <button type="button" class="btn" id="perso-open">Mon perso</button>
+    <button type="button" class="btn" id="inv-open">Inventaire<span id="inv-count"></span></button>
+  </div>
 </header>
 
 <dialog id="inv" aria-labelledby="inv-h">
@@ -233,6 +254,19 @@ Minerai de fer : 850
   </div>
   <div id="inv-review"></div>
   <div id="inv-cur"></div>
+</dialog>
+
+<dialog id="perso" aria-labelledby="perso-h">
+  <div class="inv-head"><h2 id="perso-h">Mon personnage</h2><button type="button" class="mini" id="perso-close" aria-label="Fermer">Fermer</button></div>
+  <p class="note">Saisis tes niveaux et tes outils une seule fois : tous les onglets s'en servent. Changer un niveau dans un onglet le met aussi à jour ici.</p>
+  <h3>Niveaux</h3>
+  <div id="perso-lv"></div>
+  <h3>Outils possédés</h3>
+  <p class="note">Ton meilleur outil dans chaque compétence, avec son niveau d'amélioration (Lv1 à Lv5). Les onglets s'en servent à la place de « Meilleur disponible ».</p>
+  <div id="perso-tools" class="lvgrid" style="margin-top:10px"></div>
+  <h3>Sauvegarde</h3>
+  <p class="note">Tes données ne quittent pas ce navigateur. Pour les garder, ou les passer sur un autre appareil ou dans l'application Windows, enregistre-les dans un fichier puis charge-le de l'autre côté.</p>
+  <div class="qbtns" style="margin-top:10px"><button type="button" class="btn" id="perso-export">Enregistrer mes données</button><label class="btn">Charger une sauvegarde<input type="file" id="perso-import" accept=".json,application/json" hidden></label><span class="note" id="perso-status" role="status"></span></div>
 </dialog>
 
 <!-- PROGRESSION -->
@@ -283,13 +317,15 @@ Minerai de fer : 850
       <label class="fld">Niveau de Massacre<input id="cb-slay" type="number" min="1" max="120" value="50"></label>
     </div>
     <div class="grp"><span class="lbl">Équipement</span>
-      <label class="fld">Arme<select id="cb-wpn"></select></label>
-      <div class="two">
-        <label class="fld">Tête<select id="cb-head" data-slot="head"></select></label>
-        <label class="fld">Torse<select id="cb-body" data-slot="body"></select></label>
-        <label class="fld">Jambes<select id="cb-legs" data-slot="legs"></select></label>
-        <label class="fld">Bouclier<select id="cb-shield" data-slot="shield"></select></label>
-      </div>
+      <div class="eqrow"><label class="fld">Arme<select id="cb-wpn"></select></label><label class="fld">Affûtage<select id="cb-plus" class="plus"></select></label></div>
+      <div class="eqrow"><label class="fld">Tête<select id="cb-head" data-slot="head"></select></label><label class="fld"><span class="sr">Affûtage</span><select id="cb-head-plus" class="plus" aria-label="Affûtage"></select></label></div>
+      <div class="eqrow"><label class="fld">Torse<select id="cb-body" data-slot="body"></select></label><label class="fld"><span class="sr">Affûtage</span><select id="cb-body-plus" class="plus" aria-label="Affûtage"></select></label></div>
+      <div class="eqrow"><label class="fld">Jambes<select id="cb-legs" data-slot="legs"></select></label><label class="fld"><span class="sr">Affûtage</span><select id="cb-legs-plus" class="plus" aria-label="Affûtage"></select></label></div>
+      <div class="eqrow"><label class="fld">Bouclier<select id="cb-shield" data-slot="shield"></select></label><label class="fld"><span class="sr">Affûtage</span><select id="cb-shield-plus" class="plus" aria-label="Affûtage"></select></label></div>
+    </div>
+    <div class="grp"><span class="lbl">Comparer</span>
+      <label class="chk"><input id="cb-cmp" type="checkbox"> Comparer avec une autre arme</label>
+      <div class="eqrow" id="cb-cmp-wrap" hidden><label class="fld">Autre arme<select id="cb-wpn2"></select></label><label class="fld">Affûtage<select id="cb-plus2" class="plus"></select></label></div>
     </div>
     <div class="grp"><span class="lbl">Consommables</span>
       <label class="fld">Potion<select id="cb-pot"></select></label>
@@ -396,6 +432,163 @@ Minerai de fer : 850
 </footer>
 </div>
 
+<script id="calc">
+/* ---------- calculs purs ----------
+   Aucune dépendance au DOM : tools/calculs.test.mjs extrait ce bloc et le teste sous Node.
+   Toute formule qui décide d'un chiffre affiché vit ici. */
+function makeCalc(D) {
+  /* Server mirror: xp multiplier by the player's CURRENT level (gamedata.ts xpPacing). */
+  function pacing(L) {
+    const p = D.pacing, a = +p.full_rate_until_level, b = +p.floor_from_level, f = +p.floor_factor;
+    if (L <= a) return 1;
+    if (L >= b) return f;
+    return 1 - ((1 - f) * (L - a)) / (b - a);
+  }
+  const autoToolSp = (skill, L) => D.tools.filter(t => t.sk === skill && t.ul <= L).reduce((m, t) => Math.max(m, t.sp), 0);
+  const speedAt = (B, L) => B.speedPct + (B.autoTool ? autoToolSp(B.autoTool, L) : 0);
+  function rate(task, L, B) {
+    const xpa = task.xp * pacing(L) * (1 + B.xpPct / 100) * (1 + B.potXp / 100);
+    const ts = task.t * Math.max(0.05, 1 - speedAt(B, L) / 100);
+    const aph = 3600 / ts;
+    return { xpa, ts, aph, xph: aph * xpa, iph: aph * (task.y || 1) };
+  }
+  const bestTask = (skill, L, B) => D.skills[skill].tasks.filter(t => t.l <= L).map(t => ({ t, r: rate(t, L, B) })).sort((a, b) => b.r.xph - a.r.xph)[0];
+
+  /* Affûtage (enchanting_upgrades) : chaque + ajoute bonus_pct_per_plus % au bonus de l'arme
+     et guard_pct_per_plus % à la garde de l'armure. Le fichier public ne dit pas si le serveur
+     arrondit : on garde la valeur exacte, les formules de combat arrondissent déjà à leur tour. */
+  const H = D.hone || { max: 10, bonus: 3, guard: 3 };
+  const clampPlus = p => Math.max(0, Math.min(H.max, Math.floor(+p || 0)));
+  const honedBonus = (base, plus) => base * (1 + H.bonus * clampPlus(plus) / 100);
+  const honedGuard = (base, plus) => base * (1 + H.guard * clampPlus(plus) / 100);
+
+  /* Miroir du serveur : api.js fightScript (échange déterministe). */
+  function fight(level, mon, o) {
+    const weak = !!o.dmgType && mon.weak === o.dmgType;
+    const tuned = !!o.tunedVs && mon.fam === o.tunedVs;
+    const acc = Math.floor(((o.bonus + 64) * (level + 8)) / 10);
+    const def = Math.floor((64 * (mon.def + 8)) / 10) * (weak ? 0.8 : 1);
+    const hc = acc < def ? (acc - 1) / (2 * def) : 1 - (def + 1) / (2 * acc);
+    const mh = Math.max(Math.floor((o.bonus / 8 + level + 13 + (o.bonus * level) / 64) / 10), 1);
+    let dpa = hc * (mh / 2);
+    if (weak) dpa *= 1.2;
+    if (tuned) dpa *= 1.3;
+    if (o.potDmg) dpa *= 1 + o.potDmg / 100;
+    dpa = Math.max(dpa, 0.01);
+    const fightS = Math.max(1, Math.ceil(mon.hp / dpa)) * o.speed;
+    const killS = fightS + D.combat.resp * o.respMult;
+    const hits = Math.max(0, Math.ceil(fightS / (mon.sp || D.combat.unarmed)) - 1);
+    const raw = hits * (mon.mh / 2);
+    const food = D.combat.guard_mode === 'percent' ? Math.max(0, Math.round(raw * 100 / (100 + o.guard))) : Math.max(0, Math.round(raw) - o.guard);
+    return { weak, tuned, hc, mh, killS, food };
+  }
+
+  /* Outils : Lv L -> L+1 mange l'outil + mc copies Lv1. */
+  const toolLevels = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
+  function lv1Copies(base, have, goal) {
+    const lv = toolLevels(base);
+    let c = have === 0 ? 1 : 0;
+    for (let L = Math.max(1, have); L < goal; L++) c += lv[L - 1].mc || 0;
+    return c;
+  }
+
+  /* Chaîne de fabrication : le stock sert d'abord, et retire aussi le travail en amont. */
+  const prod = {};
+  for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) if (!prod[t.n]) prod[t.n] = { sk, t };
+  function expand(needs, sp, stock = {}) {
+    const crafted = {}, raw = {}, bySkill = {}, order = [], md = {}, gross = {}, fromStock = {};
+    const rem = { ...stock };
+    const work = (p, a) => { const s = bySkill[p.sk] ||= { a: 0, s: 0, lv: 0 }; s.a += a; s.s += a * p.t.t * (1 - sp); s.lv = Math.max(s.lv, p.t.l); };
+    (function walk(list, depth) {
+      for (let [n, q] of list) {
+        if (!(q > 0)) continue;
+        gross[n] = (gross[n] || 0) + q;
+        md[n] = Math.max(md[n] ?? 0, depth);
+        const use = Math.min(Math.max(0, rem[n] || 0), q);
+        if (use) { rem[n] -= use; fromStock[n] = (fromStock[n] || 0) + use; q -= use; }
+        if (!(q > 1e-9)) continue;
+        const p = prod[n];
+        if (!p || !p.t.in || depth > 12) { if (p) work(p, q / (p.t.y || 1)); raw[n] = (raw[n] || 0) + q; continue; }
+        if (!(n in crafted)) order.push({ n, depth });
+        crafted[n] = (crafted[n] || 0) + q;
+        const a = q / (p.t.y || 1);
+        work(p, a);
+        walk(Object.entries(p.t.in).map(([i, k]) => [i, a * k]), depth + 1);
+      }
+    })(needs, 0);
+    const totalS = Object.values(bySkill).reduce((a, s) => a + s.s, 0);
+    return { crafted, raw, bySkill, order, totalS, md, sp, gross, fromStock };
+  }
+
+  /* Import de l'inventaire par texte. Tolérant : « Objet x1 234 », « Objet : 850 », « 120 Objet »,
+     tabulations, puces, séparateurs de milliers, et les abrégés 1,2k / 3M du jeu. */
+  const SUFFIXES = { k: 1e3, m: 1e6 };
+  function qteDe(s) {
+    const m = String(s).match(/^([\d][\d \u00a0\u202f,.]*)\s*([km])?$/i);
+    if (!m) return null;
+    let brut = m[1].replace(/[   ]/g, '');
+    const suf = m[2] && SUFFIXES[m[2].toLowerCase()];
+    if (suf) {
+      // avec un suffixe, le séparateur restant est forcément décimal : 1,2k = 1200
+      const v = parseFloat(brut.replace(',', '.'));
+      return isFinite(v) ? Math.round(v * suf) : null;
+    }
+    // sans suffixe, virgules et points ne séparent que les milliers
+    const v = parseInt(brut.replace(/[,.]/g, ''), 10);
+    return isFinite(v) ? v : null;
+  }
+  /* match(nom) rend le nom anglais de l'objet reconnu, ou rien. */
+  function parseTexte(txt, match) {
+    const lignes = [];
+    for (let ligne of String(txt).split(/\r?\n/)) {
+      ligne = ligne.replace(/^[\s•\-*·—–>|]+/, '').replace(/\s+$/, '');
+      if (!ligne) continue;
+
+      let nom = null, q = null;
+      // 1. « Objet <séparateur> 1 234 » : on coupe au dernier séparateur
+      let m = ligne.match(/^(.*?)[\s:：=\-–—\t]*(?:x|×|\*)?\s*([\d][\d \u00a0\u202f,.]*\s*[km]?)$/i);
+      if (m && m[1].trim()) { nom = m[1]; q = qteDe(m[2].trim()); }
+      // 2. « 120 Objet » ou « 120x Objet »
+      if (q == null) {
+        m = ligne.match(/^([\d][\d \u00a0\u202f,.]*\s*[km]?)\s*(?:x|×|\*)?\s+(.+)$/i);
+        if (m) { q = qteDe(m[1].trim()); nom = m[2]; }
+      }
+      // 3. un nom seul vaut 1
+      if (q == null) { nom = ligne; q = 1; }
+      if (q == null || !nom) continue;
+
+      nom = nom.replace(/[\s:：=\-–—]+$/, '').replace(/^[\s:：=]+/, '').trim();
+      if (!nom || !/[a-zà-ÿ]/i.test(nom)) continue;
+      lignes.push({ raw: ligne.trim(), n: match(nom) || null, q: Math.max(0, q) });
+    }
+    // un même objet cité deux fois : on additionne
+    const fusion = new Map();
+    const sortie = [];
+    for (const r of lignes) {
+      if (!r.n) { sortie.push(r); continue; }
+      if (fusion.has(r.n)) { fusion.get(r.n).q += r.q; continue; }
+      fusion.set(r.n, r); sortie.push(r);
+    }
+    return sortie;
+  }
+
+  /* Liens partageables : l'état d'un onglet tient dans l'adresse, en base64url. */
+  const b64u = {
+    enc(o) {
+      const bytes = new TextEncoder().encode(JSON.stringify(o));
+      let s = ''; for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    },
+    dec(s) {
+      const bin = atob(String(s).replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    },
+  };
+
+  return { pacing, autoToolSp, speedAt, rate, bestTask, H, clampPlus, honedBonus, honedGuard, fight, toolLevels, lv1Copies, prod, expand, qteDe, parseTexte, b64u };
+}
+</script>
+
 <script>
 (async () => {
 const $ = (s, r = document) => r.querySelector(s);
@@ -491,7 +684,7 @@ const DICT = {
   'Tête': 'Head', 'Torse': 'Body', 'Jambes': 'Legs', 'Bouclier': 'Shield', 'Rien': 'None',
   'Consommables': 'Consumables', 'Nourriture': 'Food', 'Clan': 'Clan', 'Hall': 'Hall',
   'Terrains de chasse (réapparition ÷2)': 'Hunting grounds (respawn ÷2)', 'Avancé': 'Advanced',
-  "Bonus d'arme (après affûtage)": 'Weapon bonus (after sharpening)',
+  "Bonus d'arme (après affûtage)": 'Weapon bonus (after honing)',
   'Réduction de réapparition du journal (%)': 'Diary respawn reduction (%)',
   'Meilleure cible': 'Best target', 'XP/h sur {n}': 'XP/h on {n}', 'Coup max': 'Max hit', 'Garde': 'Guard',
   '−{n} % dégâts': '−{n}% damage', 'PV max': 'Max HP', 'Monstres': 'Monsters', 'Boss': 'Bosses',
@@ -605,6 +798,28 @@ const DICT = {
     '© 2026 ballou60. Copying, republishing or reusing this calculator needs my prior permission —',
   'licence': 'license',
   'Langue · Language': 'Language · Langue',
+  // en-tête : partage et fiche
+  'Partager': 'Share', 'Copier un lien vers ce calcul': 'Copy a link to this calculation',
+  'Lien copié': 'Link copied', 'Copie ce lien :': 'Copy this link:', 'Mon perso': 'My character',
+  // fiche personnage
+  'Mon personnage': 'My character', 'Niveaux': 'Levels', 'Outils possédés': 'Tools owned', 'Sauvegarde': 'Backup',
+  "Saisis tes niveaux et tes outils une seule fois : tous les onglets s'en servent. Changer un niveau dans un onglet le met aussi à jour ici.":
+    'Enter your levels and tools once: every tab uses them. Changing a level in a tab updates it here too.',
+  "Ton meilleur outil dans chaque compétence, avec son niveau d'amélioration (Lv1 à Lv5). Les onglets s'en servent à la place de « Meilleur disponible ».":
+    'Your best tool in each skill, with its upgrade level (Lv1 to Lv5). The tabs use it instead of “Best available”.',
+  "Tes données ne quittent pas ce navigateur. Pour les garder, ou les passer sur un autre appareil ou dans l'application Windows, enregistre-les dans un fichier puis charge-le de l'autre côté.":
+    'Your data never leaves this browser. To keep it, or move it to another device or to the Windows app, save it to a file and load it on the other side.',
+  'Enregistrer mes données': 'Save my data', 'Charger une sauvegarde': 'Load a backup',
+  'Sauvegarde enregistrée.': 'Backup saved.',
+  "Ce fichier n'est pas une sauvegarde du calculateur.": 'This file is not a calculator backup.',
+  'Remplacer tous tes réglages actuels par cette sauvegarde ?': 'Replace all your current settings with this backup?',
+  'La sauvegarde n’a pas pu être chargée ici.': 'The backup could not be loaded here.',
+  'Le mien : {n} · +{p} %': 'Mine: {n} · +{p}%',
+  // combat : affûtage et comparaison
+  'Affûtage': 'Honing', 'Comparer': 'Compare', 'Comparer avec une autre arme': 'Compare with another weapon',
+  'Autre arme': 'Other weapon', 'Avec {n}': 'With {n}',
+  "Affûtage : +{b} % de bonus d'arme ou +{g} % de garde par niveau, jusqu'à +{m}.":
+    'Honing: +{b}% weapon bonus or +{g}% guard per level, up to +{m}.',
 };
 const t = s => LANG === 'fr' ? s : (DICT[s] ?? s);
 // Phrase à trous : t2('{n} étapes', { n: 3 })
@@ -627,10 +842,17 @@ function dur(s) {
   if (m) return `${m} ${U.min} ${String(s % 60).padStart(2, '0')}`;
   return `${s} ${U.s}`;
 }
+/* Un lien partagé (#combat?d=…) prête ses réglages à l'onglet sans toucher aux tiens :
+   ils restent en mémoire tant que tu ne modifies rien, et deviennent les tiens à la première retouche. */
+let SHARED = null;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('llc.' + k); return v == null ? d : JSON.parse(v) } catch { return d } },
-  set(k, v) { try { localStorage.setItem('llc.' + k, JSON.stringify(v)) } catch {} },
+  get(k, d) {
+    if (SHARED && k in SHARED.data) return SHARED.data[k];
+    try { const v = localStorage.getItem('llc.' + k); return v == null ? d : JSON.parse(v) } catch { return d }
+  },
+  set(k, v) { if (SHARED) delete SHARED.data[k]; try { localStorage.setItem('llc.' + k, JSON.stringify(v)) } catch {} },
 };
+const isShared = k => !!SHARED && k in SHARED.data;
 let PREMIUM = store.get('premium', true);
 
 let D;
@@ -654,13 +876,42 @@ const xpFor = L => D.xp[L - 1];
 const kpi = (k, v, txt) => `<div class="kpi"><div class="k">${k}</div><div class="v${txt ? ' t' : ''}">${v}</div></div>`;
 const hero = (k, v, s) => `<div class="hero"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
 
-/* Server mirror: xp multiplier by the player's CURRENT level (gamedata.ts xpPacing). */
-function pacing(L) {
-  const p = D.pacing, a = +p.full_rate_until_level, b = +p.floor_from_level, f = +p.floor_factor;
-  if (L <= a) return 1;
-  if (L >= b) return f;
-  return 1 - ((1 - f) * (L - a)) / (b - a);
+const C = makeCalc(D);
+const { pacing, speedAt, rate, bestTask, honedBonus, honedGuard, prod, expand } = C;
+
+/* ---------- liens partageables ---------- */
+const PANES = {
+  progression: { f: 'f-prog', k: 'prog' }, taches: { f: 'f-task', k: 'task' }, combat: { f: 'f-cb', k: 'cb', x: ['cbView'] },
+  materiaux: { f: 'f-mat', k: 'mat', x: ['matList'] }, outils: { f: 'f-tool', k: 'tool' }, xp: { f: 'f-xp', k: 'xp' }, objets: { f: 'f-obj', k: 'obj' },
+};
+{
+  const m = location.hash.match(/^#(\w+)\?d=([\w-]+)$/);
+  if (m && PANES[m[1]]) {
+    try {
+      const o = C.b64u.dec(m[2]), P = PANES[m[1]], data = {};
+      // seules les clés de cet onglet sont reprises : un lien ne peut pas toucher au stock ni au reste
+      for (const k of [P.k, ...(P.x || [])]) if (o && o[k] != null) data[k] = o[k];
+      if (Object.keys(data).length) SHARED = { pane: m[1], data };
+    } catch {}
+    history.replaceState(null, '', location.pathname + location.search + '#' + m[1]);
+  }
 }
+
+/* ---------- mon personnage : niveaux et outils, partagés par tous les onglets ---------- */
+const PERSO = store.get('perso', {});
+if (!PERSO.lv || typeof PERSO.lv !== 'object') PERSO.lv = {};
+if (!PERSO.tool || typeof PERSO.tool !== 'object') PERSO.tool = {};
+const savePerso = () => { store.set('perso', PERSO); window.dispatchEvent(new Event('llc-perso')); };
+const lvOf = sk => PERSO.lv[sk];
+function setLv(sk, v) {
+  if (String(v).trim() === '') return;
+  const L = Math.max(1, Math.min(D.meta.level_cap, Math.round(+v || 1)));
+  if (PERSO.lv[sk] === L) return;
+  PERSO.lv[sk] = L; savePerso();
+}
+const myTool = sk => D.tools.find(t => t.n === PERSO.tool[sk] && t.sk === sk);
+/* Recopie le niveau de la fiche dans le champ d'un onglet, sauf pendant que tu y tapes. */
+function fillLv(inp, sk) { const L = lvOf(sk); if (L && document.activeElement !== inp) inp.value = L; }
 const potions = D.skills.alchemy.tasks.filter(t => t.eff);
 const potionFits = (eff, skill) => eff.group === 'all' || (D.potSlots[eff.group] || []).includes(skill);
 
@@ -740,18 +991,25 @@ function enhance(sel) {
   sel.addEventListener('input', sync);
   sync();
 }
-['pg-skill', 'pg-task', 'tk-skill', 'xp-skill', 'tl-skill', 'tl-tier', 'mt-item', 'cb-wpn', 'cb-food', 'cb-pot',
+['pg-skill', 'pg-task', 'tk-skill', 'xp-skill', 'tl-skill', 'tl-tier', 'mt-item', 'cb-wpn', 'cb-wpn2', 'cb-food', 'cb-pot',
  'pg-tool', 'pg-pot', 'tk-tool', 'tk-pot', 'xp-tool', 'xp-pot', 'fm-skill', 'fm-task', 'fm-tool', 'fm-pot'].forEach(id => { const s = document.getElementById(id); if (s) enhance(s); });
 
+/* Dernier outil de la fiche vu par chaque panneau : quand il change, le panneau passe sur « le mien ». */
+const seenMine = {};
 function fillBonusSelects(p, skill, level) {
   const tsel = $(`#${p}-tool`), psel = $(`#${p}-pot`);
   const prevT = tsel.value, prevP = psel.value;
   const tools = D.tools.filter(t => t.sk === skill);
+  const mine = myTool(skill);
+  const mineChanged = seenMine[p] !== skill + '|' + (mine?.n || '');
+  seenMine[p] = skill + '|' + (mine?.n || '');
   tsel.innerHTML = tools.length
-    ? '<option value="auto">Meilleur disponible (auto)</option><option value="">Aucun</option>' + tools.map(t => `<option value="${esc(t.n)}" ${t.ul > level ? 'disabled' : ''}>${esc(T(t.n))} · +${N2(t.sp)} %</option>`).join('')
+    ? (mine ? `<option value="mine">${esc(t2('Le mien : {n} · +{p} %', { n: T(mine.n), p: N2(mine.sp) }))}</option>` : '')
+      + '<option value="auto">Meilleur disponible (auto)</option><option value="">Aucun</option>' + tools.map(t => `<option value="${esc(t.n)}" ${t.ul > level ? 'disabled' : ''}>${esc(T(t.n))} · +${N2(t.sp)} %</option>`).join('')
     : '<option value="">Aucun outil pour cette compétence</option>';
   tsel.disabled = !tools.length;
-  if (tools.some(t => t.n === prevT && t.ul <= level)) tsel.value = prevT;
+  if (mine && (mineChanged || prevT === 'mine')) tsel.value = 'mine';
+  else if (tools.some(t => t.n === prevT && t.ul <= level)) tsel.value = prevT;
   else tsel.value = tools.length ? (prevT === '' ? '' : 'auto') : '';
   const fits = potions.filter(x => potionFits(x.eff, skill) && (x.eff.xp_pct || x.eff.speed_pct));
   psel.innerHTML = '<option value="">Aucune</option>' + fits.map(x => `<option value="${esc(x.n)}">${esc(T(x.n))} · ${[x.eff.xp_pct ? '+' + x.eff.xp_pct + ' % XP' : '', x.eff.speed_pct ? '+' + x.eff.speed_pct + ' % vit.' : ''].filter(Boolean).join(', ')}</option>`).join('');
@@ -761,7 +1019,7 @@ function fillBonusSelects(p, skill, level) {
 }
 function readBonus(p, skill) {
   const tv = $(`#${p}-tool`).value;
-  const tool = D.tools.find(t => t.n === tv);
+  const tool = tv === 'mine' ? myTool(skill) : D.tools.find(t => t.n === tv);
   const pot = potions.find(x => x.n === $(`#${p}-pot`).value);
   const fit = pot && potionFits(pot.eff, skill);
   const xpPct = (+$(`#${p}-hall`).value || 0) + (+$(`#${p}-squad`).value || 0) + ($(`#${p}-pet`).checked ? D.pets.skill.xp_pct : 0);
@@ -771,15 +1029,6 @@ function readBonus(p, skill) {
     autoTool: tv === 'auto' ? skill : null,
   };
 }
-const autoToolSp = (skill, L) => D.tools.filter(t => t.sk === skill && t.ul <= L).reduce((m, t) => Math.max(m, t.sp), 0);
-const speedAt = (B, L) => B.speedPct + (B.autoTool ? autoToolSp(B.autoTool, L) : 0);
-function rate(task, L, B) {
-  const xpa = task.xp * pacing(L) * (1 + B.xpPct / 100) * (1 + B.potXp / 100);
-  const ts = task.t * Math.max(0.05, 1 - speedAt(B, L) / 100);
-  const aph = 3600 / ts;
-  return { xpa, ts, aph, xph: aph * xpa, iph: aph * (task.y || 1) };
-}
-const bestTask = (skill, L, B) => D.skills[skill].tasks.filter(t => t.l <= L).map(t => ({ t, r: rate(t, L, B) })).sort((a, b) => b.r.xph - a.r.xph)[0];
 const bonusLine = (B, L) => t2("+{x} % XP · +{v} % vitesse", { x: N1(B.xpPct + B.potXp), v: N2(speedAt(B, L)) });
 
 const skillOpts = list => list.map(s => `<option value="${s}">${esc(SK(s))}</option>`).join('');
@@ -791,34 +1040,8 @@ function persist(form, key) {
   return () => { const o = {}; form.querySelectorAll('input,select').forEach(el => { if (el.id) o[el.id] = el.type === 'checkbox' ? el.checked : el.value; }); store.set(key, o); };
 }
 /* ---------- shared crafting chain (Fabrication + Outils) ---------- */
-const prod = {};
-for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) if (!prod[t.n]) prod[t.n] = { sk, t };
 /* The player's inventory, shared by Outils and Fabrication: stock is used first, so it also removes upstream work. */
 let STOCK = store.get('stock', {});
-function expand(needs, sp, stock = {}) {
-  const crafted = {}, raw = {}, bySkill = {}, order = [], md = {}, gross = {}, fromStock = {};
-  const rem = { ...stock };
-  const work = (p, a) => { const s = bySkill[p.sk] ||= { a: 0, s: 0, lv: 0 }; s.a += a; s.s += a * p.t.t * (1 - sp); s.lv = Math.max(s.lv, p.t.l); };
-  (function walk(list, depth) {
-    for (let [n, q] of list) {
-      if (!(q > 0)) continue;
-      gross[n] = (gross[n] || 0) + q;
-      md[n] = Math.max(md[n] ?? 0, depth);
-      const use = Math.min(Math.max(0, rem[n] || 0), q);
-      if (use) { rem[n] -= use; fromStock[n] = (fromStock[n] || 0) + use; q -= use; }
-      if (!(q > 1e-9)) continue;
-      const p = prod[n];
-      if (!p || !p.t.in || depth > 12) { if (p) work(p, q / (p.t.y || 1)); raw[n] = (raw[n] || 0) + q; continue; }
-      if (!(n in crafted)) order.push({ n, depth });
-      crafted[n] = (crafted[n] || 0) + q;
-      const a = q / (p.t.y || 1);
-      work(p, a);
-      walk(Object.entries(p.t.in).map(([i, k]) => [i, a * k]), depth + 1);
-    }
-  })(needs, 0);
-  const totalS = Object.values(bySkill).reduce((a, s) => a + s.s, 0);
-  return { crafted, raw, bySkill, order, totalS, md, sp, gross, fromStock };
-}
 /* In-game queue order: things to obtain, then gathering, then crafts deepest-first, each with its stop count. */
 function queuePlan(x) {
   const row = n => {
@@ -908,6 +1131,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   }
   fillTasks();
   const save = persist(f, 'prog');
+  if (!isShared('prog')) fillLv($('#pg-lvl'), $('#pg-skill').value);
   fillTasks();
   function run() {
     const sk = $('#pg-skill').value;
@@ -953,7 +1177,14 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       ${mx ? queueHtml(mx) + chainHtml(mx) : ''}`;
     if (mx) wireQueue($('#r-prog'), run);
   }
-  f.addEventListener('input', e => { if (['pg-skill', 'pg-lvl'].includes(e.target.id)) fillTasks(); save(); run(); });
+  f.addEventListener('input', e => {
+    const sk = $('#pg-skill').value;
+    if (e.target.id === 'pg-skill') fillLv($('#pg-lvl'), sk);
+    if (e.target.id === 'pg-lvl') setLv(sk, e.target.value);
+    if (['pg-skill', 'pg-lvl'].includes(e.target.id)) fillTasks();
+    save(); run();
+  });
+  window.addEventListener('llc-perso', () => { fillLv($('#pg-lvl'), $('#pg-skill').value); fillTasks(); run(); });
   window.addEventListener('llc-premium', run);
   window.addEventListener('llc-stock', run);
   run();
@@ -968,6 +1199,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const refill = () => fillBonusSelects('tk', $('#tk-skill').value, clampL($('#tk-lvl').value));
   refill();
   const save = persist(f, 'task');
+  if (!isShared('task')) fillLv($('#tk-lvl'), $('#tk-skill').value);
   refill();
   function run() {
     const sk = $('#tk-skill').value, L = clampL($('#tk-lvl').value), B = readBonus('tk', sk), all = $('#tk-all').checked;
@@ -992,7 +1224,14 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       ${D.skills[sk].cat === 'signature' ? '<p class="note"><b>Fouille :</b> les sites tournent chaque semaine, ils ne sont pas tous ouverts en même temps.</p>' : ''}
       ${all ? '<p class="note">Les tâches verrouillées sont calculées au niveau où elles se débloquent.</p>' : ''}`;
   }
-  f.addEventListener('input', e => { if (['tk-skill', 'tk-lvl'].includes(e.target.id)) refill(); save(); run(); });
+  f.addEventListener('input', e => {
+    const sk = $('#tk-skill').value;
+    if (e.target.id === 'tk-skill') fillLv($('#tk-lvl'), sk);
+    if (e.target.id === 'tk-lvl') setLv(sk, e.target.value);
+    if (['tk-skill', 'tk-lvl'].includes(e.target.id)) refill();
+    save(); run();
+  });
+  window.addEventListener('llc-perso', () => { fillLv($('#tk-lvl'), $('#tk-skill').value); refill(); run(); });
   window.addEventListener('llc-premium', run);
   run();
 }
@@ -1005,58 +1244,55 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   $('#cb-hall').innerHTML = hallOpts;
   $('#cb-pot').innerHTML = '<option value="0">Aucune</option>' + potions.filter(x => x.eff.dmg_pct).map(x => `<option value="${x.eff.dmg_pct}">${esc(T(x.n))} · +${x.eff.dmg_pct} %</option>`).join('');
   $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(t2("{n} · {h} PV", { n: T(n), h: N0(h) }))}</option>`).join('');
+  const plusOpts = Array.from({ length: C.H.max + 1 }, (_, i) => `<option value="${i}">+${i}</option>`).join('');
+  f.querySelectorAll('select.plus').forEach(sel => { sel.innerHTML = plusOpts; });
   for (const sel of f.querySelectorAll('select[data-slot]')) {
     const items = EQ.filter(e => e.slot === sel.dataset.slot).sort((a, b) => a.wield_req - b.wield_req);
     sel.innerHTML = '<option value="">Rien</option>' + items.map(e => `<option value="${esc(e.n)}">${esc(T(e.n))} · ${e.guard}</option>`).join('');
   }
+  const wpnOpts = st => '<option value="">Mains nues</option>' + EQ.filter(e => e.slot === 'weapon' && e.style === st)
+    .sort((a, b) => a.wield_req - b.wield_req || a.bonus - b.bonus)
+    .map(e => `<option value="${esc(e.n)}">${esc(t2("{n} · +{b}", { n: T(e.n), b: e.bonus }) + (needLv(e.n, e) > 1 ? t2(" · niv. {lv}", { lv: e.wield_req }) : ''))}</option>`).join('');
+  /* L'arme et l'arme à comparer suivent le même style. */
   function fillWeapons() {
-    const st = $('#cb-style').value, prev = $('#cb-wpn').value;
-    const w = EQ.filter(e => e.slot === 'weapon' && e.style === st).sort((a, b) => a.wield_req - b.wield_req || a.bonus - b.bonus);
-    $('#cb-wpn').innerHTML = '<option value="">Mains nues</option>' + w.map(e => `<option value="${esc(e.n)}">${esc(t2("{n} · +{b}", { n: T(e.n), b: e.bonus }) + (needLv(e.n, e) > 1 ? t2(" · niv. {lv}", { lv: e.wield_req }) : ''))}</option>`).join('');
-    if (w.some(e => e.n === prev)) $('#cb-wpn').value = prev;
+    const st = $('#cb-style').value;
+    for (const id of ['cb-wpn', 'cb-wpn2']) {
+      const sel = $('#' + id), prev = sel.value;
+      sel.innerHTML = wpnOpts(st);
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
   }
   fillWeapons();
   const sv = store.get('cb', {});
   if (sv['cb-style']) { $('#cb-style').value = sv['cb-style']; fillWeapons(); }
   const save = persist(f, 'cb');
-  const syncBonus = () => { const w = D.eq[$('#cb-wpn').value]; $('#cb-bonus').value = w ? w.bonus : 0; };
+  const lvSk = () => $('#cb-style').value;
+  if (!isShared('cb')) { fillLv($('#cb-lvl'), lvSk()); fillLv($('#cb-slay'), 'slaying'); }
+  /* Le bonus « après affûtage » suit l'arme et son affûtage ; il reste modifiable à la main dans Avancé. */
+  const syncBonus = () => { const w = D.eq[$('#cb-wpn').value]; $('#cb-bonus').value = w ? +honedBonus(w.bonus, $('#cb-plus').value).toFixed(2) : 0; };
   if (sv['cb-bonus'] === undefined) syncBonus();
 
-  /* Server mirror: api.js fightScript (deterministic exchange). */
-  function fight(level, mon, o) {
-    const weak = !!o.dmgType && mon.weak === o.dmgType;
-    const tuned = !!o.tunedVs && mon.fam === o.tunedVs;
-    const acc = Math.floor(((o.bonus + 64) * (level + 8)) / 10);
-    const def = Math.floor((64 * (mon.def + 8)) / 10) * (weak ? 0.8 : 1);
-    const hc = acc < def ? (acc - 1) / (2 * def) : 1 - (def + 1) / (2 * acc);
-    const mh = Math.max(Math.floor((o.bonus / 8 + level + 13 + (o.bonus * level) / 64) / 10), 1);
-    let dpa = hc * (mh / 2);
-    if (weak) dpa *= 1.2;
-    if (tuned) dpa *= 1.3;
-    if (o.potDmg) dpa *= 1 + o.potDmg / 100;
-    dpa = Math.max(dpa, 0.01);
-    const fightS = Math.max(1, Math.ceil(mon.hp / dpa)) * o.speed;
-    const killS = fightS + D.combat.resp * o.respMult;
-    const hits = Math.max(0, Math.ceil(fightS / (mon.sp || D.combat.unarmed)) - 1);
-    const raw = hits * (mon.mh / 2);
-    const food = D.combat.guard_mode === 'percent' ? Math.max(0, Math.round(raw * 100 / (100 + o.guard))) : Math.max(0, Math.round(raw) - o.guard);
-    return { weak, tuned, hc, mh, killS, food };
-  }
+  const { fight } = C;
   function run() {
     const st = $('#cb-style').value, L = clampL($('#cb-lvl').value), SL = clampL($('#cb-slay').value);
     const wn = $('#cb-wpn').value, w = D.eq[wn];
-    const guard = [...f.querySelectorAll('select[data-slot]')].reduce((a, s) => a + (D.eq[s.value]?.guard || 0), 0);
-    const o = {
-      bonus: Math.max(0, +$('#cb-bonus').value || 0), dmgType: w?.damage_type, speed: w?.speed_s || D.combat.unarmed,
-      tunedVs: w?.tuned_vs, guard, potDmg: +$('#cb-pot').value || 0,
+    const cmp = $('#cb-cmp').checked;
+    $('#cb-cmp-wrap').hidden = !cmp;
+    const guard = [...f.querySelectorAll('select[data-slot]')].reduce((a, s) => a + honedGuard(D.eq[s.value]?.guard || 0, $('#' + s.id + '-plus').value), 0);
+    const common = {
+      guard, potDmg: +$('#cb-pot').value || 0,
       respMult: ($('#cb-grounds').checked ? 0.5 : 1) * (100 - Math.min(90, Math.max(0, +$('#cb-resp').value || 0))) / 100,
     };
+    const gear = (wpn, bonus) => ({ ...common, bonus, dmgType: wpn?.damage_type, speed: wpn?.speed_s || D.combat.unarmed, tunedVs: wpn?.tuned_vs });
+    const o = gear(w, Math.max(0, +$('#cb-bonus').value || 0));
+    const wn2 = $('#cb-wpn2').value, w2 = D.eq[wn2];
+    const o2 = cmp ? gear(w2, w2 ? honedBonus(w2.bonus, $('#cb-plus2').value) : 0) : null;
     const xpMult = 1 + ((+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0)) / 100;
     const foodN = $('#cb-food').value, heal = D.food[foodN] || 1;
     const hpMax = D.combat.hp.base + D.combat.hp.per_level * L;
     const scale = D.cxp.scale[L - 1];
-    const calc = (m, boss) => {
-      const fs = fight(L, m, o), kph = 3600 / fs.killS, pre = m.xpk * scale;
+    const calc = (m, boss, oo = o) => {
+      const fs = fight(L, m, oo), kph = 3600 / fs.killS, pre = m.xpk * scale;
       const xph = kph * pre * pacing(L) * xpMult;
       const slay = m.tier === 'slaying' ? kph * pre * D.pacing.slaying_share * pacing(SL) * xpMult : 0;
       const t = D.btiers;
@@ -1064,7 +1300,18 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       return { m, boss, fs, kph, xph, slay, tier, lock: m.req > L, foodH: fs.food * kph };
     };
     const mons = D.monsters.map(m => calc(m, false)), bosses = D.bosses.map(m => calc(m, true));
-    const best = mons.filter(r => !r.lock).sort((a, b) => (b.xph + b.slay) - (a.xph + a.slay))[0];
+    const xpTot = r => r.xph + r.slay;
+    if (o2) for (const r of [...mons, ...bosses]) r.alt = calc(r.m, r.boss, o2);
+    const best = mons.filter(r => !r.lock).sort((a, b) => xpTot(b) - xpTot(a))[0];
+    const best2 = o2 ? mons.filter(r => !r.lock).map(r => r.alt).sort((a, b) => xpTot(b) - xpTot(a))[0] : null;
+    const name2 = wn2 ? T(wn2) : t('Mains nues');
+    /* Écart de l'arme comparée par rapport à la tienne. */
+    const delta = (a, b) => {
+      if (!(a > 0)) return '';
+      const d = (b - a) / a * 100;
+      if (Math.abs(d) < 0.05) return '<span class="delta">=</span>';
+      return `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${N1(Math.abs(d))} %</span>`;
+    };
     const rows = view === 'bosses' ? bosses : mons;
     const line = r => {
       const mult = r.tier ? D.btiers.mult[r.tier] : 1;
@@ -1086,27 +1333,32 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
         <td class="n"><span class="hb"><i class="${hcCls}" style="width:${Math.round(r.fs.hc * 100)}%"></i></span>${pct(r.fs.hc)}</td>
         <td class="n">${N1(r.fs.killS)} s</td><td class="n">${N0(r.kph)}</td>
         <td class="n">${N0(r.xph)}${r.slay ? `<span class="sub">${t2("+{n} Massacre", { n: N0(r.slay) })}</span>` : ''}</td>
-        <td class="n">${N1(r.foodH / heal)}<span class="sub">${t2("{n} PV", { n: N0(r.foodH) })}</span></td></tr>`;
+        <td class="n">${N1(r.foodH / heal)}<span class="sub">${t2("{n} PV", { n: N0(r.foodH) })}</span></td>
+        ${o2 ? `<td class="n">${N0(xpTot(r.alt))}${delta(xpTot(r), xpTot(r.alt))}<span class="sub">${pct(r.alt.fs.hc)}</span></td>` : ''}</tr>`;
     };
     $('#r-cb').innerHTML = `
       <div class="head">
         ${hero('Meilleure cible', best ? N0(best.xph + best.slay) : '—', best ? esc(t2("XP/h sur {n}", { n: T(best.m.n) })) : '')}
-        <div class="kpis">${kpi(t('Arme'), w ? esc(t2("{n} · +{b}", { n: T(wn), b: o.bonus })) : t('Mains nues'), true)}${kpi(t('Coup max'), best ? best.fs.mh : '—')}${kpi(t('Garde'), `${guard} <span style="font-weight:400;color:var(--dim);font-size:12px">${t2("−{n} % dégâts", { n: N0(100 - 10000 / (100 + guard)) })}</span>`)}${kpi(t('PV max'), hpMax)}</div>
+        <div class="kpis">${kpi(t('Arme'), w ? esc(t2("{n} · +{b}", { n: T(wn) + (+$('#cb-plus').value ? ' +' + $('#cb-plus').value : ''), b: N1(o.bonus) })) : t('Mains nues'), true)}${kpi(t('Coup max'), best ? best.fs.mh : '—')}${kpi(t('Garde'), `${N1(guard)} <span style="font-weight:400;color:var(--dim);font-size:12px">${t2("−{n} % dégâts", { n: N0(100 - 10000 / (100 + guard)) })}</span>`)}${kpi(t('PV max'), hpMax)}${o2 ? kpi(esc(t2('Avec {n}', { n: name2 })), best2 ? N0(xpTot(best2)) + delta(xpTot(best), xpTot(best2)) : '—') : ''}</div>
       </div>
       ${w && needLv(wn, w) > L ? `<p class="warnbox">${esc(t2("Cette arme demande le niveau {lv} en {sk}.", { lv: w.wield_req, sk: SK(st) }))}</p>` : ''}
       <div>
         <div class="seg" role="group" aria-label="Cibles"><button type="button" data-v="monsters" aria-pressed="${view === 'monsters'}">Monstres</button><button type="button" data-v="bosses" aria-pressed="${view === 'bosses'}">Boss</button></div>
       </div>
-      <div class="tbl"><table><thead><tr><th>Cible</th><th class="n">Niv.</th><th class="n">Touche</th><th class="n">Par kill</th><th class="n">Kills/h</th><th class="n">XP/h</th><th class="n">${esc(T(foodN))}/h</th></tr></thead>
+      <div class="tbl"><table><thead><tr><th>Cible</th><th class="n">Niv.</th><th class="n">Touche</th><th class="n">Par kill</th><th class="n">Kills/h</th><th class="n">XP/h</th><th class="n">${esc(T(foodN))}/h</th>${o2 ? `<th class="n">${esc(t2('Avec {n}', { n: name2 }))}</th>` : ''}</tr></thead>
       <tbody>${rows.map(line).join('')}</tbody></table></div>
-      <p class="note">${t("Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.")}${view === 'bosses' ? ` ${t2("Chaque boss coûte 1 {k}. Butin ×{m1} à partir de {p1} de touche, ×{m2} à partir de {p2}.", { k: esc(T('Vault Key')), m1: D.btiers.mult.decent, p1: pct(D.btiers.thresholds.decent), m2: D.btiers.mult.great, p2: pct(D.btiers.thresholds.great) })}` : ` ${t2("Les monstres Massacre donnent aussi {p} de leur XP en Massacre.", { p: pct(D.pacing.slaying_share) })}`}</p>`;
+      <p class="note">${t("Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.")} ${t2("Affûtage : +{b} % de bonus d'arme ou +{g} % de garde par niveau, jusqu'à +{m}.", { b: C.H.bonus, g: C.H.guard, m: C.H.max })}${view === 'bosses' ? ` ${t2("Chaque boss coûte 1 {k}. Butin ×{m1} à partir de {p1} de touche, ×{m2} à partir de {p2}.", { k: esc(T('Vault Key')), m1: D.btiers.mult.decent, p1: pct(D.btiers.thresholds.decent), m2: D.btiers.mult.great, p2: pct(D.btiers.thresholds.great) })}` : ` ${t2("Les monstres Massacre donnent aussi {p} de leur XP en Massacre.", { p: pct(D.pacing.slaying_share) })}`}</p>`;
     $('#r-cb .seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; store.set('cbView', view); run(); });
   }
   f.addEventListener('input', e => {
-    if (e.target.id === 'cb-style') { fillWeapons(); syncBonus(); }
-    if (e.target.id === 'cb-wpn') syncBonus();
+    const id = e.target.id;
+    if (id === 'cb-style') { fillWeapons(); fillLv($('#cb-lvl'), lvSk()); syncBonus(); }
+    if (id === 'cb-wpn' || id === 'cb-plus') syncBonus();
+    if (id === 'cb-lvl') setLv(lvSk(), e.target.value);
+    if (id === 'cb-slay') setLv('slaying', e.target.value);
     save(); run();
   });
+  window.addEventListener('llc-perso', () => { fillLv($('#cb-lvl'), lvSk()); fillLv($('#cb-slay'), 'slaying'); run(); });
   run();
 }
 
@@ -1118,9 +1370,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   $('#mt-item').innerHTML = craftable.map(p => { const g = p.sk !== grp ? `${grp ? '</optgroup>' : ''}<optgroup label="${esc(SK(p.sk))}">` : ''; grp = p.sk; return g + `<option value="${esc(p.t.n)}">${esc(t2("{n} · niv. {lv}", { n: T(p.t.n), lv: p.t.l }))}</option>`; }).join('') + '</optgroup>';
   const save = persist(f, 'mat');
   /* The build list: [{n, q}] plain items, or [{n, lv}] a tool to bring from zero to Lv lv (q = Lv1 copies). */
-  const toolLv = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
-  const copiesTo = (base, goal) => { const lv = toolLv(base); let c = 1; for (let L = 1; L < goal; L++) c += lv[L - 1].mc || 0; return c; };
-  const qOf = e => e.lv ? copiesTo(e.n, e.lv) : e.q;
+  const qOf = e => e.lv ? C.lv1Copies(e.n, 0, e.lv) : e.q;
   let LIST = store.get('matList', null);
   if (!Array.isArray(LIST)) { const o = store.get('mat', {}); LIST = o['mt-item'] && prod[o['mt-item']] ? [{ n: o['mt-item'], q: Math.max(1, +o['mt-qty'] || 1) }] : []; }
   LIST = LIST.filter(e => prod[e.n]);
@@ -1197,15 +1447,19 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const save = persist(f, 'tool');
   fillTiers();
   if (svt['tl-tier'] && D.tools.some(t => t.n === svt['tl-tier'] && t.sk === $('#tl-skill').value)) $('#tl-tier').value = svt['tl-tier'];
-
-  const levels = base => D.tools.filter(t => t.base === base).sort((a, b) => a.lv - b.lv);
-  /* Lv1 copies to go from `have` (0 = none) to `goal`: Lv L -> L+1 eats the tool + merge copies. */
-  function lv1Copies(base, have, goal) {
-    const lv = levels(base);
-    let c = have === 0 ? 1 : 0;
-    for (let L = Math.max(1, have); L < goal; L++) c += lv[L - 1].mc || 0;
-    return c;
+  /* La fiche connaît ton outil : on vise son niveau suivant, ou le palier d'après s'il est déjà Lv5. */
+  function fromPerso() {
+    const sk = $('#tl-skill').value, mine = myTool(sk);
+    if (!mine) return;
+    const bases = D.tools.filter(t => t.sk === sk && t.lv === 1).sort((a, b) => a.ul - b.ul);
+    const next = bases[bases.findIndex(b => b.n === mine.base) + 1];
+    if (mine.lv < 5) { $('#tl-tier').value = mine.base; $('#tl-have').value = mine.lv; $('#tl-goal').value = 5; }
+    else if (next) { $('#tl-tier').value = next.n; $('#tl-have').value = 0; $('#tl-goal').value = 5; $('#tl-gate').checked = true; }
   }
+  if (!isShared('tool') && !svt['tl-tier']) fromPerso();
+  let lastMine = myTool($('#tl-skill').value)?.n;
+
+  const levels = C.toolLevels, lv1Copies = C.lv1Copies;
   /* Every tool to craft, gates included (Lv1 -> Lv2 past Bronze eats the previous tier's Lv5). */
   function plan(base, have, goal, spare, gateOwned, out = []) {
     const lv = levels(base);
@@ -1255,7 +1509,14 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     wireQueue($('#r-tool'), run);
   }
   window.addEventListener('llc-stock', run);
-  f.addEventListener('input', e => { if (e.target.id === 'tl-skill') fillTiers(); save(); run(); });
+  f.addEventListener('input', e => {
+    if (e.target.id === 'tl-skill') { fillTiers(); fromPerso(); lastMine = myTool($('#tl-skill').value)?.n; }
+    save(); run();
+  });
+  window.addEventListener('llc-perso', () => {
+    const n = myTool($('#tl-skill').value)?.n;
+    if (n !== lastMine) { lastMine = n; fromPerso(); save(); run(); }
+  });
   run();
 }
 
@@ -1289,6 +1550,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
       <div class="tbl" style="max-height:72vh"><table><thead><tr><th class="n" style="text-align:left">Niv.</th><th class="n">XP totale</th><th class="n">Vers le suivant</th><th class="n">Rythme</th><th>Meilleure tâche</th><th class="n">Durée</th><th class="n">Cumul depuis 1</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
   f.addEventListener('input', e => { if (e.target.id === 'xp-skill') refill(); save(); run(); });
+  window.addEventListener('llc-perso', () => { refill(); run(); });
   run();
 }
 
@@ -1331,60 +1593,9 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     renderShots(); if (shots.length) status('');
   }
 
-  /* ---------- import par texte ----------
-     Tolérant : « Objet x1 234 », « Objet : 850 », « 120 Objet », tabulations,
-     puces, séparateurs de milliers, et les abrégés 1,2k / 3M du jeu. */
+  /* ---------- import par texte (analyse dans makeCalc) ---------- */
   const txtStatus = m => { $('#inv-txt-status').textContent = m; };
-  const SUFFIXES = { k: 1e3, m: 1e6 };
-
-  function qteDe(s) {
-    const m = String(s).match(/^([\d][\d   ,.]*)\s*([km])?$/i);
-    if (!m) return null;
-    let brut = m[1].replace(/[   ]/g, '');
-    const suf = m[2] && SUFFIXES[m[2].toLowerCase()];
-    if (suf) {
-      // avec un suffixe, le séparateur restant est forcément décimal : 1,2k = 1200
-      const v = parseFloat(brut.replace(',', '.'));
-      return isFinite(v) ? Math.round(v * suf) : null;
-    }
-    // sans suffixe, virgules et points ne séparent que les milliers
-    const v = parseInt(brut.replace(/[,.]/g, ''), 10);
-    return isFinite(v) ? v : null;
-  }
-
-  function parseTexte(txt) {
-    const lignes = [];
-    for (let ligne of String(txt).split(/\r?\n/)) {
-      ligne = ligne.replace(/^[\s•\-*·—–>|]+/, '').replace(/\s+$/, '');
-      if (!ligne) continue;
-
-      let nom = null, q = null;
-      // 1. « Objet <séparateur> 1 234 » : on coupe au dernier séparateur
-      let m = ligne.match(/^(.*?)[\s:：=\-–—\t]*(?:x|×|\*)?\s*([\d][\d   ,.]*\s*[km]?)$/i);
-      if (m && m[1].trim()) { nom = m[1]; q = qteDe(m[2].trim()); }
-      // 2. « 120 Objet » ou « 120x Objet »
-      if (q == null) {
-        m = ligne.match(/^([\d][\d   ,.]*\s*[km]?)\s*(?:x|×|\*)?\s+(.+)$/i);
-        if (m) { q = qteDe(m[1].trim()); nom = m[2]; }
-      }
-      // 3. un nom seul vaut 1
-      if (q == null) { nom = ligne; q = 1; }
-      if (q == null || !nom) continue;
-
-      nom = nom.replace(/[\s:：=\-–—]+$/, '').replace(/^[\s:：=]+/, '').trim();
-      if (!nom || !/[a-zà-ÿ]/i.test(nom)) continue;
-      lignes.push({ raw: ligne.trim(), n: match(nom) || null, q: Math.max(0, q) });
-    }
-    // un même objet cité deux fois : on additionne
-    const fusion = new Map();
-    const sortie = [];
-    for (const r of lignes) {
-      if (!r.n) { sortie.push(r); continue; }
-      if (fusion.has(r.n)) { fusion.get(r.n).q += r.q; continue; }
-      fusion.set(r.n, r); sortie.push(r);
-    }
-    return sortie;
-  }
+  const parseTexte = txt => C.parseTexte(txt, match);
 
   function lireTexte(txt) {
     const res = parseTexte(txt);
@@ -1511,6 +1722,96 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
   })();
 }
 
+/* ---------- MON PERSO (fiche + sauvegarde) ---------- */
+{
+  const dlg = $('#perso'), status = m => { $('#perso-status').textContent = m; };
+  const GR = [['gathering', 'Récolte'], ['processing', 'Fabrication'], ['combat', 'Combat']];
+  const grpOf = sk => D.skills[sk].cat === 'signature' ? 'gathering' : D.skills[sk].cat;
+  $('#perso-lv').innerHTML = GR.map(([g, lbl]) => {
+    const sks = Object.keys(D.skills).filter(sk => grpOf(sk) === g);
+    return sks.length ? `<div class="lvgrp"><span class="lbl">${esc(t(lbl))}</span><div class="lvgrid">${sks.map(sk =>
+      `<label class="fld">${esc(SK(sk))}<input type="number" min="1" max="${CAP}" placeholder="—" data-sk="${sk}"></label>`).join('')}</div></div>` : '';
+  }).join('');
+  const toolSks = [...new Set(D.tools.map(x => x.sk))];
+  $('#perso-tools').innerHTML = toolSks.map(sk => {
+    const tiers = new Map();
+    for (const x of D.tools.filter(x => x.sk === sk)) { if (!tiers.has(x.base)) tiers.set(x.base, []); tiers.get(x.base).push(x); }
+    return `<label class="fld">${esc(SK(sk))}<select id="perso-tool-${sk}" data-sk="${sk}" aria-label="${esc(SK(sk))}"><option value="">Aucun</option>${[...tiers].map(([base, list]) =>
+      `<optgroup label="${esc(t2('{n} · niv. {lv}', { n: T(base), lv: list[0].ul }))}">${list.map(x => `<option value="${esc(x.n)}">${esc(T(x.n))} · +${N2(x.sp)} %</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+  }).join('');
+  toolSks.forEach(sk => enhance($('#perso-tool-' + sk)));
+
+  function fill() {
+    dlg.querySelectorAll('input[data-sk]').forEach(inp => { if (document.activeElement !== inp) inp.value = lvOf(inp.dataset.sk) ?? ''; });
+    toolSks.forEach(sk => { $('#perso-tool-' + sk).value = myTool(sk)?.n || ''; });
+  }
+  dlg.addEventListener('input', e => {
+    const el = e.target;
+    if (el.matches('input[data-sk]')) {
+      if (el.value.trim() !== '') setLv(el.dataset.sk, el.value);
+      else if (el.dataset.sk in PERSO.lv) { delete PERSO.lv[el.dataset.sk]; savePerso(); }
+    } else if (el.matches('select[data-sk]')) {
+      if (el.value) PERSO.tool[el.dataset.sk] = el.value; else delete PERSO.tool[el.dataset.sk];
+      savePerso();
+    }
+  });
+  window.addEventListener('llc-perso', () => { if (dlg.open) fill(); });
+  $('#perso-open').onclick = () => { fill(); status(''); dlg.showModal(); };
+  $('#perso-close').onclick = () => dlg.close();
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  /* Sauvegarde : toutes les clés llc.* dans un fichier JSON, et le chemin inverse. */
+  $('#perso-export').onclick = () => {
+    const data = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('llc.')) { try { data[k.slice(4)] = JSON.parse(localStorage.getItem(k)); } catch {} }
+      }
+    } catch {}
+    const blob = new Blob([JSON.stringify({ app: 'lowbar-calculator', format: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lowbar-calculateur-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    status(t('Sauvegarde enregistrée.'));
+  };
+  $('#perso-import').onchange = e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onerror = () => status(t('Fichier illisible.'));
+    fr.onload = () => {
+      let o = null; try { o = JSON.parse(fr.result); } catch {}
+      if (!o || o.app !== 'lowbar-calculator' || !o.data || typeof o.data !== 'object') { status(t("Ce fichier n'est pas une sauvegarde du calculateur.")); return; }
+      if (!confirm(t('Remplacer tous tes réglages actuels par cette sauvegarde ?'))) return;
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('llc.')) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(o.data)) if (/^[\w.-]+$/.test(k)) localStorage.setItem('llc.' + k, JSON.stringify(v));
+      } catch { status(t('La sauvegarde n’a pas pu être chargée ici.')); return; }
+      location.reload();
+    };
+    fr.readAsText(file);
+  };
+}
+
+/* ---------- PARTAGER : un lien qui rouvre cet onglet avec ces réglages ---------- */
+$('#share').onclick = () => {
+  const h = location.hash.slice(1).split('?')[0], p = PANES[h] ? h : 'progression', P = PANES[p];
+  const form = {};
+  $('#' + P.f).querySelectorAll('input,select').forEach(el => { if (el.id) form[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+  const o = { [P.k]: form };
+  for (const x of P.x || []) { const v = store.get(x, null); if (v != null) o[x] = v; }
+  // l'application Windows n'a pas d'adresse publique : son lien pointe vers le site
+  const base = location.hostname === 'lowbar.calculateur' ? 'https://ballou60.github.io/lowbar-calculator/' : location.href.split('#')[0];
+  const url = `${base}#${p}?d=${C.b64u.enc(o)}`;
+  const btn = $('#share');
+  const done = () => { btn.textContent = t('Lien copié'); setTimeout(() => { btn.textContent = t('Partager'); }, 1800); };
+  const fallback = () => prompt(t('Copie ce lien :'), url);
+  try { navigator.clipboard.writeText(url).then(done, fallback); } catch { fallback(); }
+};
+
 /* ---------- OBJETS (tous les objets par niveau + familiers) ---------- */
 {
   const f = $('#f-obj');
@@ -1593,13 +1894,20 @@ Réponds uniquement avec un tableau JSON : [{"name": "Copper ore", "qty": 1250},
 /* ---------- tabs (hash routing) ---------- */
 const panes = ['progression', 'taches', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
 function show() {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1).split('?')[0];
   const cur = panes.includes(h) ? h : 'progression';
   panes.forEach(p => { $('#p-' + p).hidden = p !== cur; });
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'page' : 'false'));
 }
 window.addEventListener('hashchange', show);
 show();
+/* Le panneau de réglages colle juste sous l'en-tête, dont la hauteur varie avec la largeur et la langue. */
+{
+  const bar = $('.bar');
+  const fit = () => document.documentElement.style.setProperty('--barh', (bar.offsetHeight + 20) + 'px');
+  fit();
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(bar);
+}
 
 /* ---------- traduction du DOM ----------
    Les textes écrits en dur dans le HTML, et ceux que le JS pose seuls dans leur
@@ -1635,9 +1943,19 @@ for (const b of document.querySelectorAll('#lang button')) {
   b.addEventListener('click', () => {
     if (l === LANG) return;
     store.set('lang', l);
+    try { sessionStorage.setItem('llc.scroll', String(scrollY)); } catch {}
     location.reload();
   });
 }
+/* Après un changement de langue, on revient où on en était. */
+try {
+  const y = sessionStorage.getItem('llc.scroll');
+  if (y != null) { sessionStorage.removeItem('llc.scroll'); requestAnimationFrame(() => scrollTo(0, +y || 0)); }
+} catch {}
+
+/* ---------- hors ligne (site public seulement ; l'application Windows embarque déjà tout) ---------- */
+if ('serviceWorker' in navigator && (location.hostname.endsWith('github.io') || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
 

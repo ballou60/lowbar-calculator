@@ -7,6 +7,10 @@ on:
     paths:
       - index.html
       - data.json
+      - sw.js
+      - manifest.webmanifest
+      - icon-*.png
+      - tools/calculs.test.mjs
       - .github/workflows/deploy.yml
   workflow_dispatch:
 
@@ -29,6 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Tester les formules du calculateur
+        run: node --test tools/calculs.test.mjs
+
       - name: Verifier que data.json est lisible
         run: |
           node -e "const d=require('./data.json'); if(!d.meta?.version||!Array.isArray(d.xp)) throw new Error('data.json incomplet'); console.log('gamedata', d.meta.version, '-', d.xp.length, 'niveaux')"
@@ -36,7 +43,7 @@ jobs:
       - name: Rassembler les fichiers du site
         run: |
           mkdir -p _site
-          cp index.html data.json _site/
+          cp index.html data.json sw.js manifest.webmanifest icon-192.png icon-512.png _site/
 
       - uses: actions/configure-pages@v5
 

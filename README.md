@@ -18,7 +18,8 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
 - **Tâches** — quelle tâche rapporte le plus d'XP par heure à ton niveau, et ce que débloque
   le niveau suivant.
 - **Combat** — la meilleure cible selon ton équipement, avec la chance de toucher, les kills
-  par heure, l'XP/h et le butin. Monstres et boss.
+  par heure, l'XP/h et le butin. Monstres et boss. Chaque pièce se règle avec son affûtage
+  (+0 à +10), et tu peux comparer ton arme à une autre, monstre par monstre.
 - **Fabrication** — tu listes ce que tu veux fabriquer, il remonte toute la chaîne et te dit
   ce qu'il faut récolter. Un bouton ajoute les cinq outils d'un palier d'un coup.
 - **Outils** — le coût complet pour passer un outil du niveau que tu as à celui que tu veux,
@@ -29,11 +30,32 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
   remplit tout seul : les quantités du jeu sont reconnues telles quelles (`x1 234`, `: 850`,
   `12,5k`), et les noms français comme anglais.
 
+## Mon perso
+
+Le bouton **Mon perso** ouvre ta fiche : le niveau de chaque compétence et l'outil que tu
+possèdes, avec son niveau d'amélioration (par exemple *Hache en bronze Lv2, +1,25 %*). Tu la
+remplis une fois et tous les onglets s'en servent ; changer un niveau dans un onglet met aussi
+la fiche à jour. L'onglet Outils part de ton outil pour te proposer l'étape suivante.
+
+## Partager un calcul
+
+Le bouton **Partager** copie un lien qui rouvre l'onglet en cours avec tes réglages. Celui qui
+l'ouvre voit ton calcul sans perdre les siens : ses propres réglages reviennent dès qu'il
+recharge la page, et ne sont remplacés que s'il modifie quelque chose.
+
 ## Tes données restent chez toi
 
 Ton stock et tes réglages sont gardés dans ton navigateur (`localStorage`). Rien n'est
 envoyé à un serveur, il n'y a pas de compte, et personne d'autre ne voit ce que tu saisis.
-En contrepartie, tes données ne suivent pas d'un appareil à l'autre.
+Pour les passer d'un appareil à l'autre (ou dans l'application Windows), ouvre **Mon perso** →
+**Enregistrer mes données** : tu obtiens un fichier `.json` à recharger de l'autre côté avec
+**Charger une sauvegarde**.
+
+## Hors ligne
+
+Une fois ouvert, le site marche aussi sans connexion. Sur téléphone ou dans Chrome et Edge, tu
+peux l'installer comme une application (« Ajouter à l'écran d'accueil » ou l'icône
+d'installation dans la barre d'adresse).
 
 ## Version des données
 

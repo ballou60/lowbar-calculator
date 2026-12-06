@@ -9,9 +9,11 @@ Everything needed to keep the project running. Players don't need this page — 
 
 | File | Role |
 |---|---|
-| `index.html` | The whole page: HTML, CSS and JavaScript in a single file. |
+| `index.html` | The whole page: HTML, CSS and JavaScript in a single file. The formulas live in the `<script id="calc">` block (`makeCalc`), with no DOM. |
 | `data.json` | Game data, taken from `https://lowbar.westgames.no/gamedata` and the French client's names. |
 | `tools/verifier-data.mjs` | Cross-checks `data.json` against the game's public data file. |
+| `tools/calculs.test.mjs` | Formula tests: pulls the `calc` block out of `index.html` and runs it under Node. |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Installable, offline site. Rebuild the icons with `tools/icones-web.ps1`. |
 | `tools/gamedata.stamp.json` | Fingerprint of the public file at the last check. |
 | `desktop/` | The standalone Windows app. See [desktop/README.en.md](desktop/README.en.md). |
 | `.github/workflows/` | Site publishing and data monitoring. |
@@ -29,9 +31,27 @@ which the browser blocks, so you need a small local server.
 
 The site runs on GitHub Pages: **https://ballou60.github.io/lowbar-calculator/**
 
-**Any `git push` to `main` that touches `index.html` or `data.json` republishes the site in
-about a minute.** Nothing else to do. The workflow is [deploy.yml](.github/workflows/deploy.yml);
-it refuses to publish when `data.json` is unreadable, which keeps a broken site from going live.
+**Any `git push` to `main` that touches `index.html`, `data.json` or the installable-site files
+republishes the site in about a minute.** Nothing else to do. The workflow is
+[deploy.yml](.github/workflows/deploy.yml); it refuses to publish when a formula test fails or
+`data.json` is unreadable, which keeps a broken site from going live.
+
+The service worker (`sw.js`) serves the page and `data.json` **network first**, so an update
+reaches visitors on their next visit with no change to `sw.js`. Only bump `VERSION` to clear
+visitors' caches. It is registered on `github.io` and `localhost` only; the Windows app already
+bundles everything and does without it.
+
+## Tests
+
+```powershell
+node --test tools/calculs.test.mjs
+```
+
+No dependency, no browser: the test reads the `<script id="calc">` block from `index.html` and
+runs it against the real `data.json`. It covers XP pacing, tool speed, the copies needed to
+level a tool, honing, combat (including the public file's reference case: lv. 70 melee +80 →
+max hit 18), the crafting chain with stock, text import and shareable links. A formula that
+decides a displayed number belongs in that block, with its test.
 
 To republish without changing anything: **Actions** tab → *Publier sur GitHub Pages* →
 **Run workflow**.
@@ -74,7 +94,8 @@ reported, not counted as errors. Those five can't be checked against any public 
 ### 3. Regenerate and publish
 
 1. Ask Claude to regenerate `data.json` from `https://lowbar.westgames.no/gamedata` and the
-   client's `resources/data/locales/french.json`.
+   client's `resources/data/locales/french.json`. Keep the `hone` key (honing: `max`,
+   `bonus`, `guard`), taken from `enchanting_upgrades`: the check verifies it.
 2. Re-run the check from step 2.
 3. `git add data.json && git commit -m "Game data <version>" && git push`
    → the site republishes itself.
@@ -84,7 +105,8 @@ reported, not counted as errors. Those five can't be checked against any public 
 
 Two routes, in the *Inventory* panel:
 
-**From text** (`#inv-txt`) — works everywhere, offline included. `parseTexte()` reads three
+**From text** (`#inv-txt`) — works everywhere, offline included. `parseTexte()` (in
+`makeCalc`) reads three
 shapes per line: `name <separator> quantity`, `quantity name`, and a bare name meaning 1.
 `qteDe()` accepts the game's thousands separators (`1 234`, `1,234`, `1.234`) and its short
 forms (`12.5k`, `3M`). Names are matched through `byNorm`, which holds the English keys **and**
@@ -94,3 +116,14 @@ a dropdown to fix by hand. Duplicates are summed.
 **From screenshots** (`#inv-ai`) — sends the images to Claude, which only works on claude.ai.
 Everywhere else that block shows a message instead; the code tests `window.claude?.use?.('sample')`
 and falls back when the call fails. Text import stays available.
+
+## Character sheet, links and backup
+
+- **Sheet**: `llc.perso` = `{ lv: { skill: level }, tool: { skill: tool name } }`. Tabs read
+  the level with `fillLv()` and write it with `setLv()`; every change fires the `llc-perso`
+  event, which the tabs listen to in order to refresh.
+- **Links**: `#tab?d=…`, the form state as base64url-encoded JSON. Only the target tab's keys
+  are taken (`PANES`), never the stock or the sheet. They stay in memory (`SHARED`) until the
+  user's first edit.
+- **Backup**: a `{ app: "lowbar-calculator", format: 1, data }` file holding every `llc.*` key
+  from `localStorage`. Loading one replaces everything, after a confirmation.

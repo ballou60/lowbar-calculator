@@ -16,7 +16,8 @@ The page opens in your browser's language by default.
   in any skill, counting your tool, potion, homestead, clan hall and pet.
 - **Tasks** — which task gives the most XP per hour at your level, and what the next level unlocks.
 - **Combat** — the best target for your gear, with hit chance, kills per hour, XP/h and drops.
-  Monsters and bosses.
+  Monsters and bosses. Every piece takes its honing level (+0 to +10), and you can compare your
+  weapon with another one, monster by monster.
 - **Crafting** — list what you want to make and it walks the whole chain back to tell you what to
   gather. One button adds all five tools of a tier at once.
 - **Tools** — the full cost of taking a tool from the level you have to the level you want, with
@@ -27,11 +28,30 @@ The page opens in your browser's language by default.
   the game's own quantity formats are read as they are (`x1 234`, `: 850`, `12.5k`), and both
   English and French item names work.
 
+## My character
+
+The **My character** button opens your sheet: your level in every skill and the tool you own,
+with its upgrade level (for instance *Bronze axe Lv2, +1.25%*). Fill it in once and every tab
+uses it; changing a level in a tab updates the sheet too. The Tools tab starts from your tool
+to suggest the next step.
+
+## Sharing a calculation
+
+The **Share** button copies a link that reopens the current tab with your settings. Whoever
+opens it sees your calculation without losing theirs: their own settings come back as soon as
+they reload, and are only replaced if they change something.
+
 ## Your data stays with you
 
 Your stock and settings are kept in your browser (`localStorage`). Nothing is sent to a
-server, there is no account, and nobody else sees what you type. The trade-off: your data
-does not follow you from one device to another.
+server, there is no account, and nobody else sees what you type. To move it to another device
+(or to the Windows app), open **My character** → **Save my data**: you get a `.json` file to
+load on the other side with **Load a backup**.
+
+## Offline
+
+Once opened, the site also works without a connection. On a phone, or in Chrome and Edge, you
+can install it like an app (“Add to Home screen”, or the install icon in the address bar).
 
 ## Game version
 

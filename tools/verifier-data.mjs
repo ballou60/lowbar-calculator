@@ -112,6 +112,11 @@ bloc('familiers', () => {
   verifier('pets.boss', R.pets.effects.boss.dmg_pct, L.pets.boss?.dmg_pct);
 });
 
+bloc('affutage', () => {
+  const H = R.enchanting_upgrades;
+  verifier('hone', [H.max_plus, H.bonus_pct_per_plus, H.guard_pct_per_plus], [L.hone?.max, L.hone?.bonus, L.hone?.guard]);
+});
+
 bloc('homestead', () => {
   verifier('hs/nombre', R.homestead.rooms.length, L.hs.length);
   R.homestead.rooms.forEach((rr, i) => {

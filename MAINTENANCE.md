@@ -9,9 +9,11 @@ pour eux, c'est le [README](README.md).
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Toute la page : HTML, CSS et JavaScript dans un seul fichier. |
+| `index.html` | Toute la page : HTML, CSS et JavaScript dans un seul fichier. Les formules vivent dans le bloc `<script id="calc">` (`makeCalc`), sans DOM. |
 | `data.json` | Les données du jeu, tirées de `https://lowbar.westgames.no/gamedata` et des noms français du client. |
 | `tools/verifier-data.mjs` | Recoupe `data.json` avec le fichier public du jeu. |
+| `tools/calculs.test.mjs` | Tests des formules : extrait le bloc `calc` de `index.html` et le teste sous Node. |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Site installable et hors ligne. Les icônes se refont avec `tools/icones-web.ps1`. |
 | `tools/gamedata.stamp.json` | L'empreinte du fichier public au dernier relevé. |
 | `desktop/` | L'application Windows autonome. Voir [desktop/README.md](desktop/README.md). |
 | `.github/workflows/` | Publication du site et surveillance des données. |
@@ -29,10 +31,27 @@ ce que le navigateur bloque : il faut un petit serveur local.
 
 Le site est sur GitHub Pages : **https://ballou60.github.io/lowbar-calculator/**
 
-**Tout `git push` sur `main` qui touche `index.html` ou `data.json` republie le site en une
-minute environ.** Rien d'autre à faire. Le workflow est
-[deploy.yml](.github/workflows/deploy.yml) ; il refuse de publier si `data.json` est
-illisible, ce qui évite de mettre un site cassé en ligne.
+**Tout `git push` sur `main` qui touche `index.html`, `data.json` ou les fichiers du site
+installable republie le site en une minute environ.** Rien d'autre à faire. Le workflow est
+[deploy.yml](.github/workflows/deploy.yml) ; il refuse de publier si un test des formules
+échoue ou si `data.json` est illisible, ce qui évite de mettre un site cassé en ligne.
+
+Le service worker (`sw.js`) sert la page et `data.json` **réseau d'abord** : une mise à jour
+arrive donc dès la visite suivante, sans rien changer à `sw.js`. Ne monte `VERSION` que pour
+vider les caches des visiteurs. Il n'est enregistré que sur `github.io` et `localhost` ;
+l'application Windows embarque déjà tout et s'en passe.
+
+## Tests
+
+```powershell
+node --test tools/calculs.test.mjs
+```
+
+Sans dépendance ni navigateur : le test lit le bloc `<script id="calc">` de `index.html` et
+l'exécute avec le vrai `data.json`. Il couvre le rythme d'XP, la vitesse des outils, les copies
+pour monter un outil, l'affûtage, le combat (dont le cas de référence du fichier public :
+niv. 70 mêlée +80 → coup max 18), la chaîne de fabrication avec stock, l'import de texte et les
+liens partageables. Une formule qui décide d'un chiffre affiché va dans ce bloc, avec son test.
 
 Pour republier sans rien modifier : onglet **Actions** → *Publier sur GitHub Pages* →
 **Run workflow**.
@@ -76,7 +95,9 @@ contre aucune source publique.
 ### 3. Régénérer et publier
 
 1. Demande à Claude de régénérer `data.json` depuis `https://lowbar.westgames.no/gamedata`
-   et le fichier `resources/data/locales/french.json` du client.
+   et le fichier `resources/data/locales/french.json` du client. Garde la clé `hone`
+   (affûtage : `max`, `bonus`, `guard`), reprise de `enchanting_upgrades` : la vérification
+   la contrôle.
 2. Relance la vérification de l'étape 2.
 3. `git add data.json && git commit -m "Donnees du jeu <version>" && git push`
    → le site se republie seul.
@@ -86,7 +107,8 @@ contre aucune source publique.
 
 Deux chemins, dans le panneau *Inventaire* :
 
-**Depuis un texte** (`#inv-txt`) — marche partout, y compris hors ligne. `parseTexte()` lit
+**Depuis un texte** (`#inv-txt`) — marche partout, y compris hors ligne. `parseTexte()`
+(dans `makeCalc`) lit
 trois formes par ligne : `nom <séparateur> quantité`, `quantité nom`, et un nom seul qui vaut 1.
 `qteDe()` accepte les séparateurs de milliers du jeu (`1 234`, `1,234`, `1.234`) et les
 abrégés (`12,5k`, `3M`). Les noms sont rapprochés via `byNorm`, qui contient les clés
@@ -98,3 +120,14 @@ s'additionnent.
 que sur claude.ai. Partout ailleurs, ce bloc affiche un message à la place ; le code teste
 `window.claude?.use?.('sample')` et bascule si l'appel échoue. L'import texte, lui, reste
 disponible.
+
+## Fiche, liens et sauvegarde
+
+- **Fiche** : `llc.perso` = `{ lv: { compétence: niveau }, tool: { compétence: nom de l'outil } }`.
+  Les onglets lisent le niveau avec `fillLv()` et l'écrivent avec `setLv()` ; chaque changement
+  émet l'événement `llc-perso`, que les onglets écoutent pour se remettre à jour.
+- **Liens** : `#onglet?d=…`, l'état du formulaire en JSON encodé base64url. Seules les clés de
+  l'onglet visé sont reprises (`PANES`), jamais le stock ni la fiche. Elles restent en mémoire
+  (`SHARED`) jusqu'à la première retouche de l'utilisateur.
+- **Sauvegarde** : un fichier `{ app: "lowbar-calculator", format: 1, data }` qui reprend toutes
+  les clés `llc.*` du `localStorage`. Le chargement remplace tout, après confirmation.
