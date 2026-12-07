@@ -15,6 +15,9 @@ The page opens in your browser's language by default.
 - **Progression** — how long and how many actions it takes to get from one level to another,
   in any skill, counting your tool, potion, homestead, clan hall and pet.
 - **Tasks** — which task gives the most XP per hour at your level, and what the next level unlocks.
+- **Farm** — pick a resource and either a quantity (1,000 logs, 5,000 bars…) or an amount of play
+  time. You get the time it takes or the amount you end up with, the XP earned, the levels gained
+  on the way, and the ingredients you need compared with your stock.
 - **Combat** — the best target for your gear, with hit chance, kills per hour, XP/h and drops.
   Monsters and bosses. Every piece takes its honing level (+0 to +10), and you can compare your
   weapon with another one, monster by monster.

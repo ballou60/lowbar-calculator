@@ -49,7 +49,7 @@ node --test tools/calculs.test.mjs
 
 Sans dépendance ni navigateur : le test lit le bloc `<script id="calc">` de `index.html` et
 l'exécute avec le vrai `data.json`. Il couvre le rythme d'XP, la vitesse des outils, les copies
-pour monter un outil, l'affûtage, le combat (dont le cas de référence du fichier public :
+pour monter un outil, le farm (quantité ou durée), l'affûtage, le combat (dont le cas de référence du fichier public :
 niv. 70 mêlée +80 → coup max 18), la chaîne de fabrication avec stock, l'import de texte et les
 liens partageables. Une formule qui décide d'un chiffre affiché va dans ce bloc, avec son test.
 

@@ -205,6 +205,7 @@ dialog#inv::backdrop,dialog#perso::backdrop{background:rgba(0,0,0,.55)}
   <nav class="tabs" aria-label="Calculateurs">
     <a href="#progression">Progression</a>
     <a href="#taches">Tâches</a>
+    <a href="#farm">Farm</a>
     <a href="#combat">Combat</a>
     <a href="#materiaux">Fabrication</a>
     <a href="#outils">Outils</a>
@@ -304,6 +305,27 @@ Minerai de fer : 850
     <div class="bonus-slot" data-for="tk"></div>
   </aside>
   <div class="res" id="r-task"></div>
+</section>
+
+<!-- FARM -->
+<section class="pane" id="p-farm" hidden>
+  <aside class="ctl" id="f-farm">
+    <div class="grp"><span class="lbl">Ressource</span>
+      <select id="fm-task" aria-label="Ressource"></select>
+      <label class="fld">Ton niveau<input id="fm-lvl" type="number" min="1" max="120" value="40"></label>
+    </div>
+    <div class="grp"><span class="lbl">Objectif</span>
+      <label class="fld">Je veux<select id="fm-mode"><option value="qty">Une quantité</option><option value="time">Jouer un certain temps</option></select></label>
+      <label class="fld" id="fm-qty-wrap">Quantité voulue<input id="fm-qty" type="number" min="1" value="1000"></label>
+      <div class="two" id="fm-time-wrap" hidden>
+        <label class="fld">Heures<input id="fm-h" type="number" min="0" value="8"></label>
+        <label class="fld">Minutes<input id="fm-m" type="number" min="0" max="59" value="0"></label>
+      </div>
+      <label class="chk" id="fm-stock-wrap"><input id="fm-stock" type="checkbox"> Déduire ce que j'ai en stock</label>
+    </div>
+    <div class="bonus-slot" data-for="fm"></div>
+  </aside>
+  <div class="res" id="r-farm"></div>
 </section>
 
 <!-- COMBAT -->
@@ -454,6 +476,32 @@ function makeCalc(D) {
   }
   const bestTask = (skill, L, B) => D.skills[skill].tasks.filter(t => t.l <= L).map(t => ({ t, r: rate(t, L, B) })).sort((a, b) => b.r.xph - a.r.xph)[0];
 
+  /* Farm : répéter une tâche jusqu'à avoir goal.items objets, ou pendant goal.secs secondes.
+     Le rythme d'XP et l'outil auto suivent le niveau, recalculés à chaque niveau gagné.
+     En mode durée, seules les actions terminées comptent. */
+  function farm(task, L0, into, B, goal) {
+    const cap = D.meta.level_cap, xpAt = L => D.xp[L - 1], y = task.y || 1;
+    let L = Math.max(1, Math.min(cap, L0));
+    let xp = xpAt(L) + Math.max(0, into || 0), actions = 0, secs = 0, gained = 0;
+    const needA = goal.items != null ? Math.max(0, Math.ceil(goal.items / y - 1e-9)) : Infinity;
+    const maxS = goal.secs != null ? Math.max(0, goal.secs) : Infinity;
+    const segs = [];
+    while (actions < needA && secs < maxS) {
+      const r = rate(task, L, B);
+      const toNext = L < cap ? Math.max(1, Math.ceil((xpAt(L + 1) - xp) / r.xpa - 1e-9)) : Infinity;
+      const byTime = Math.floor((maxS - secs) / r.ts + 1e-9);
+      const a = Math.min(toNext, needA - actions, byTime);
+      if (!(a > 0) || !isFinite(a)) break;
+      actions += a; secs += a * r.ts; xp += a * r.xpa; gained += a * r.xpa;
+      segs.push({ L, a, items: a * y, s: a * r.ts, xp: a * r.xpa, xph: r.xph });
+      while (L < cap && xp >= xpAt(L + 1) - 1e-6) L++;
+      if (a === byTime) break;
+    }
+    const inputs = {};
+    for (const [n, q] of Object.entries(task.in || {})) inputs[n] = q * actions;
+    return { actions, items: actions * y, secs, xp: gained, L1: L, into1: xp - xpAt(L), toNext: L < cap ? xpAt(L + 1) - xp : 0, segs, inputs };
+  }
+
   /* Affûtage (enchanting_upgrades) : chaque + ajoute bonus_pct_per_plus % au bonus de l'arme
      et guard_pct_per_plus % à la garde de l'armure. Le fichier public ne dit pas si le serveur
      arrondit : on garde la valeur exacte, les formules de combat arrondissent déjà à leur tour. */
@@ -585,7 +633,7 @@ function makeCalc(D) {
     },
   };
 
-  return { pacing, autoToolSp, speedAt, rate, bestTask, H, clampPlus, honedBonus, honedGuard, fight, toolLevels, lv1Copies, prod, expand, qteDe, parseTexte, b64u };
+  return { pacing, autoToolSp, speedAt, rate, bestTask, farm, H, clampPlus, honedBonus, honedGuard, fight, toolLevels, lv1Copies, prod, expand, qteDe, parseTexte, b64u };
 }
 </script>
 
@@ -818,6 +866,16 @@ const DICT = {
   // combat : affûtage et comparaison
   'Affûtage': 'Honing', 'Comparer': 'Compare', 'Comparer avec une autre arme': 'Compare with another weapon',
   'Autre arme': 'Other weapon', 'Avec {n}': 'With {n}',
+  // farm
+  'Ressource': 'Resource', 'Une quantité': 'A quantity', 'Jouer un certain temps': 'Play for a set time',
+  'Quantité voulue': 'Quantity wanted', 'Heures': 'Hours', 'Minutes': 'Minutes',
+  "Déduire ce que j'ai en stock": 'Subtract what I have in stock',
+  'XP gagnée': 'XP earned', 'XP/h moyenne': 'Average XP/h', 'En {d}': 'In {d}', 'Déjà en stock': 'Already in stock',
+  '{n} se débloque au niveau {lv} : le calcul part de ce niveau.': '{n} unlocks at level {lv}: the calculation starts from that level.',
+  "{q} déjà en stock, déduits de l'objectif.": '{q} already in stock, taken off the goal.',
+  'Il te faut': 'You need', 'Manque': 'Missing', 'Niveau par niveau': 'Level by level',
+  'À la fin : niveau {lv}, encore {x} XP avant le suivant.': 'At the end: level {lv}, {x} XP to go before the next one.',
+  'Seules les actions terminées sont comptées.': 'Only finished actions are counted.',
   "Affûtage : +{b} % de bonus d'arme ou +{g} % de garde par niveau, jusqu'à +{m}.":
     'Honing: +{b}% weapon bonus or +{g}% guard per level, up to +{m}.',
 };
@@ -881,7 +939,7 @@ const { pacing, speedAt, rate, bestTask, honedBonus, honedGuard, prod, expand } 
 
 /* ---------- liens partageables ---------- */
 const PANES = {
-  progression: { f: 'f-prog', k: 'prog' }, taches: { f: 'f-task', k: 'task' }, combat: { f: 'f-cb', k: 'cb', x: ['cbView'] },
+  progression: { f: 'f-prog', k: 'prog' }, taches: { f: 'f-task', k: 'task' }, farm: { f: 'f-farm', k: 'farm' }, combat: { f: 'f-cb', k: 'cb', x: ['cbView'] },
   materiaux: { f: 'f-mat', k: 'mat', x: ['matList'] }, outils: { f: 'f-tool', k: 'tool' }, xp: { f: 'f-xp', k: 'xp' }, objets: { f: 'f-obj', k: 'obj' },
 };
 {
@@ -1233,6 +1291,74 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   });
   window.addEventListener('llc-perso', () => { fillLv($('#tk-lvl'), $('#tk-skill').value); refill(); run(); });
   window.addEventListener('llc-premium', run);
+  run();
+}
+
+/* ---------- FARM : combien de temps pour N objets, ou combien d'objets en N heures ---------- */
+{
+  const f = $('#f-farm'), sel = $('#fm-task');
+  sel.innerHTML = TASK_SKILLS.map(sk => `<optgroup label="${esc(SK(sk))}">${D.skills[sk].tasks.map(t =>
+    `<option value="${esc(sk + '|' + t.n)}">${esc(t2("{n} · niv. {lv}", { n: T(t.n), lv: t.l }))}</option>`).join('')}</optgroup>`).join('');
+  const cur = () => {
+    const v = sel.value, i = v.indexOf('|'), sk = v.slice(0, i);
+    return { sk, task: D.skills[sk]?.tasks.find(t => t.n === v.slice(i + 1)) };
+  };
+  const refill = () => { const { sk } = cur(); if (sk) fillBonusSelects('fm', sk, clampL($('#fm-lvl').value)); };
+  const sv = store.get('farm', {});
+  if (sv['fm-task']) sel.value = sv['fm-task'];
+  if (!cur().task) sel.selectedIndex = 0;
+  refill();
+  const save = persist(f, 'farm');
+  if (!cur().task) sel.selectedIndex = 0;
+  if (!isShared('farm')) fillLv($('#fm-lvl'), cur().sk);
+  refill();
+  let lastSk = cur().sk;
+  function run() {
+    const { sk, task } = cur();
+    if (!task) return;
+    const byQty = $('#fm-mode').value === 'qty';
+    $('#fm-qty-wrap').hidden = !byQty; $('#fm-time-wrap').hidden = byQty; $('#fm-stock-wrap').hidden = !byQty;
+    const Lin = clampL($('#fm-lvl').value), L0 = Math.max(Lin, task.l), B = readBonus('fm', sk);
+    const want = Math.max(0, Math.floor(+$('#fm-qty').value || 0));
+    const have = byQty && $('#fm-stock').checked ? Math.max(0, Math.floor(STOCK[task.n] || 0)) : 0;
+    const asked = (Math.max(0, +$('#fm-h').value || 0) * 60 + Math.max(0, +$('#fm-m').value || 0)) * 60;
+    const r = C.farm(task, L0, 0, B, byQty ? { items: Math.max(0, want - have) } : { secs: asked });
+    const r0 = rate(task, L0, B), name = T(task.n);
+    const xph = r.secs ? r.xp / r.secs * 3600 : r0.xph;
+    const lvTxt = r.L1 > L0 ? `${L0} → ${r.L1}` : String(L0);
+    const gate = D.skills[sk].gate;
+    const head = byQty
+      ? hero(`${N0(want)} ${esc(name)}`, r.actions ? dur(r.secs) : t('Déjà en stock'), r.actions ? t2("{h} h d'action en continu", { h: N1(r.secs / 3600) }) : '')
+      : hero(esc(t2('En {d}', { d: dur(asked) })), N0(r.items), esc(name));
+    const inRows = Object.entries(r.inputs).map(([n, q]) => {
+      const need = Math.ceil(q - 1e-9), st = Math.max(0, STOCK[n] || 0), miss = Math.max(0, need - st);
+      return `<tr><td class="nm">${esc(T(n))}</td><td class="n">${N0(need)}</td><td class="n">${st ? N0(st) : '—'}</td><td class="n">${miss ? `<b>${N0(miss)}</b>` : '<span class="pill good">en stock</span>'}</td></tr>`;
+    }).join('');
+    $('#r-farm').innerHTML = `
+      <div class="head">
+        ${head}
+        <div class="kpis">${kpi(t('XP gagnée'), N0(r.xp))}${kpi(t('Niveau'), lvTxt)}${kpi(t('Actions'), N0(r.actions))}${kpi(t('XP/h moyenne'), N0(xph))}${kpi(t('Objets/h'), N0(r0.iph))}${kpi(t('Bonus'), bonusLine(B, L0), true)}</div>
+      </div>
+      ${Lin < task.l ? `<p class="warnbox">${esc(t2("{n} se débloque au niveau {lv} : le calcul part de ce niveau.", { n: name, lv: task.l }))}</p>` : ''}
+      ${gate && r.L1 > gate && !PREMIUM ? `<p class="warnbox"><b>Premium Charter requise</b> ${esc(t2("pour pratiquer {sk} au-delà du niveau {lv}.", { sk: SK(sk), lv: gate }))}</p>` : ''}
+      ${have ? `<p class="note">${esc(t2("{q} déjà en stock, déduits de l'objectif.", { q: N0(have) }))}</p>` : ''}
+      ${inRows ? `<div><h3>Il te faut</h3><div class="tbl"><table><thead><tr><th>Objet</th><th class="n">Besoin</th><th class="n">En stock</th><th class="n">Manque</th></tr></thead><tbody>${inRows}</tbody></table></div></div>` : ''}
+      ${r.segs.length > 1 ? `<div><h3>Niveau par niveau</h3><div class="tbl"><table><thead><tr><th>Niveau</th><th class="n">Actions</th><th class="n">Objets</th><th class="n">XP</th><th class="n">XP/h</th><th class="n">Durée</th></tr></thead><tbody>
+        ${r.segs.map(s => `<tr><td class="nm">${s.L}</td><td class="n">${N0(s.a)}</td><td class="n">${N0(s.items)}</td><td class="n">${N0(s.xp)}</td><td class="n">${N0(s.xph)}</td><td class="n">${dur(s.s)}</td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}
+      <p class="note">${r.toNext ? esc(t2("À la fin : niveau {lv}, encore {x} XP avant le suivant.", { lv: r.L1, x: N0(Math.ceil(r.toNext)) })) + ' ' : ''}${t2("L'XP par action baisse entre les niveaux 30 et 80 (×{f} à partir de 80). Le rythme est recalculé à chaque niveau.", { f: D.pacing.floor_factor })}${byQty ? '' : ' ' + t('Seules les actions terminées sont comptées.')}</p>`;
+  }
+  f.addEventListener('input', e => {
+    const { sk } = cur();
+    if (e.target.id === 'fm-task' && sk !== lastSk) { fillLv($('#fm-lvl'), sk); lastSk = sk; }
+    if (e.target.id === 'fm-lvl') setLv(sk, e.target.value);
+    if (['fm-task', 'fm-lvl'].includes(e.target.id)) refill();
+    save(); run();
+  });
+  window.addEventListener('llc-perso', () => { fillLv($('#fm-lvl'), cur().sk); refill(); run(); });
+  window.addEventListener('llc-premium', run);
+  window.addEventListener('llc-stock', run);
+  window.addEventListener('llc-stockcount', run);
   run();
 }
 
@@ -1892,7 +2018,7 @@ $('#share').onclick = () => {
 }
 
 /* ---------- tabs (hash routing) ---------- */
-const panes = ['progression', 'taches', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
+const panes = ['progression', 'taches', 'farm', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
 function show() {
   const h = location.hash.slice(1).split('?')[0];
   const cur = panes.includes(h) ? h : 'progression';

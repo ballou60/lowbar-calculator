@@ -146,3 +146,37 @@ test('liens partageables : aller-retour sans perte, accents compris', () => {
   assert.match(s, /^[A-Za-z0-9_-]+$/);
   assert.deepEqual(C.b64u.dec(s), o);
 });
+
+test('farm : sans changer de niveau, durée = actions × temps d’une action', () => {
+  const task = D.skills.woodcutting.tasks[0];
+  const r0 = C.rate(task, D.meta.level_cap, sansBonus);
+  const r = C.farm(task, D.meta.level_cap, 0, sansBonus, { items: 100 });
+  assert.equal(r.actions, Math.ceil(100 / (task.y || 1)));
+  proche(r.secs, r.actions * r0.ts, 1e-6);
+  proche(r.xp, r.actions * r0.xpa, 1e-6);
+  assert.equal(r.L1, D.meta.level_cap);
+});
+
+test('farm : l’XP gagnée fait monter de niveau, comme Progression', () => {
+  const task = D.skills.woodcutting.tasks[0];
+  const r = C.farm(task, 1, 0, sansBonus, { items: 5000 });
+  assert.ok(r.L1 > 1);
+  assert.ok(D.xp[r.L1 - 1] <= r.xp && (r.L1 === D.meta.level_cap || r.xp < D.xp[r.L1]));
+  proche(r.segs.reduce((a, s) => a + s.a, 0), r.actions);
+  proche(r.segs.reduce((a, s) => a + s.s, 0), r.secs, 1e-6);
+});
+
+test('farm : en mode durée, seules les actions terminées comptent', () => {
+  const task = D.skills.woodcutting.tasks[0];
+  const r = C.farm(task, 50, 0, sansBonus, { secs: 3600 });
+  const ts = C.rate(task, 50, sansBonus).ts;
+  assert.ok(r.secs <= 3600 + 1e-6 && r.secs > 3600 - ts - 1e-6);
+  assert.equal(C.farm(task, 50, 0, sansBonus, { secs: 0 }).actions, 0);
+});
+
+test('farm : une tâche de fabrication consomme ses ingrédients', () => {
+  const sk = Object.keys(D.skills).find(s => D.skills[s].tasks.some(t => t.in));
+  const task = D.skills[sk].tasks.find(t => t.in);
+  const r = C.farm(task, D.meta.level_cap, 0, sansBonus, { items: 10 });
+  for (const [n, q] of Object.entries(task.in)) proche(r.inputs[n], q * r.actions);
+});

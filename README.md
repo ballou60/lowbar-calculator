@@ -17,6 +17,9 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
   de ton homestead, de ton hall de clan et de ton familier.
 - **Tâches** — quelle tâche rapporte le plus d'XP par heure à ton niveau, et ce que débloque
   le niveau suivant.
+- **Farm** — tu choisis une ressource et soit une quantité (1 000 bûches, 5 000 lingots…), soit
+  un temps de jeu. Tu obtiens la durée ou la quantité obtenue, l'XP gagnée, les niveaux pris en
+  route, et les ingrédients à prévoir comparés à ton stock.
 - **Combat** — la meilleure cible selon ton équipement, avec la chance de toucher, les kills
   par heure, l'XP/h et le butin. Monstres et boss. Chaque pièce se règle avec son affûtage
   (+0 à +10), et tu peux comparer ton arme à une autre, monstre par monstre.

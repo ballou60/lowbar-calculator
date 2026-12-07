@@ -49,7 +49,7 @@ node --test tools/calculs.test.mjs
 
 No dependency, no browser: the test reads the `<script id="calc">` block from `index.html` and
 runs it against the real `data.json`. It covers XP pacing, tool speed, the copies needed to
-level a tool, honing, combat (including the public file's reference case: lv. 70 melee +80 →
+level a tool, farming (quantity or time), honing, combat (including the public file's reference case: lv. 70 melee +80 →
 max hit 18), the crafting chain with stock, text import and shareable links. A formula that
 decides a displayed number belongs in that block, with its test.
 
