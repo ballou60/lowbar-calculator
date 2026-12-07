@@ -34,7 +34,9 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then(res => {
+    // no-cache : on revalide toujours auprès du serveur (304 si rien n'a changé), sinon le cache HTTP
+    // de GitHub Pages (10 min) peut servir une page neuve avec un data.json ancien, ou l'inverse.
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html'))),

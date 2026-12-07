@@ -988,7 +988,7 @@ const isShared = k => !!SHARED && k in SHARED.data;
 let PREMIUM = store.get('premium', true);
 
 let D;
-try { D = await fetch('data.json').then(r => r.json()); }
+try { D = await fetch('data.json', { cache: 'no-cache' }).then(r => r.json()); }
 catch { document.querySelector('.wrap').insertAdjacentHTML('beforeend', '<p class="empty">Impossible de charger les données du jeu. Recharge la page.</p>'); return; }
 $('#ver').textContent = 'gamedata ' + D.meta.version;
 { const el = $('#prem-toggle'); el.checked = PREMIUM; el.addEventListener('change', () => { PREMIUM = el.checked; store.set('premium', PREMIUM); window.dispatchEvent(new Event('llc-premium')); }); }
