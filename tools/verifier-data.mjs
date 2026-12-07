@@ -121,9 +121,30 @@ bloc('homestead', () => {
   verifier('hs/nombre', R.homestead.rooms.length, L.hs.length);
   R.homestead.rooms.forEach((rr, i) => {
     const lr = L.hs[i] || {};
-    verifier('homestead', [rr.id, rr.group, rr.name, rr.skill, rr.speed_pct, rr.cost_items],
-      [lr.id, lr.g, lr.n, lr.sk, lr.sp, lr.cost], rr.id);
+    verifier('homestead', [rr.id, rr.group, rr.name, rr.skill, rr.speed_pct, rr.cost_items, rr.requires ?? null],
+      [lr.id, lr.g, lr.n, lr.sk, lr.sp, lr.cost, lr.req ?? null], rr.id);
   });
+});
+
+// Événement en cours (le premier de events hors _comment). Absent des deux côtés : rien à comparer.
+bloc('evenement', () => {
+  const ent = Object.entries(R.events || {}).find(([k]) => !k.startsWith('_'));
+  if (!ent && !L.event) return;
+  if (!ent || !L.event) { verifier('event', ent?.[0] ?? null, L.event?.id ?? null); return; }
+  const [id, e] = ent, v = L.event;
+  verifier('event', [id, e.name, e.currency, e.start_utc_ms, e.end_utc_ms, e.shop_close_utc_ms], [v.id, v.name, v.cur, v.start, v.end, v.shopClose]);
+  verifier('event.rates', [e.rates.any_task_per_h, e.rates.flock_per_h], [v.rates?.task, v.rates?.flock]);
+  verifier('event.flock', [e.flock.name, e.flock.of, e.flock.size, e.flock.regroup_s], [v.flock?.n, v.flock?.of, v.flock?.size, v.flock?.regroup]);
+  verifier('event.pet', [e.pet.item, e.pet.chance, e.pet.ref_s, e.pet.min_total_level], [v.pet?.n, v.pet?.ch, v.pet?.ref, v.pet?.minTotal]);
+  verifier('event.shop/nombre', e.shop.length, v.shop?.length);
+  e.shop.forEach((s, i) => {
+    const l = v.shop?.[i] || {};
+    verifier('event.shop', [s.id, s.kind === 'tag' ? s.tag : s.item, s.price, s.limit, s.min_total_level ?? null],
+      [l.id, l.n, l.price, l.limit, l.minTotal ?? null], s.id);
+  });
+  verifier('event.exchange', [e.exchange.item, e.exchange.price], [v.exchange?.n, v.exchange?.price]);
+  verifier('event.clan', [e.clan_goal.turkeys_per_member, e.clan_goal.member_min_turkeys, e.clan_goal.tiers.map(t => [t.of_goal, t.clan_points, t.wishbones])],
+    [v.clan?.perMember, v.clan?.minTurkeys, v.clan?.tiers?.map(t => [t.of, t.pts, t.wb])]);
 });
 
 console.log('');

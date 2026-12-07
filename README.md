@@ -20,6 +20,9 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
 - **Farm** — tu choisis une ressource et soit une quantité (1 000 bûches, 5 000 lingots…), soit
   un temps de jeu. Tu obtiens la durée ou la quantité obtenue, l'XP gagnée, les niveaux pris en
   route, et les ingrédients à prévoir comparés à ton stock.
+- **Festin d'hiver** — affiché seulement pendant l'événement. Tes Bréchets à la fin de la chasse
+  selon tes heures de tâches et de Bande de dindons par jour, la date où chaque article de la
+  boutique devient abordable, ton panier, et les Coffres de vivres que donneront les restes.
 - **Combat** — la meilleure cible selon ton équipement, avec la chance de toucher, les kills
   par heure, l'XP/h et le butin. Monstres et boss. Chaque pièce se règle avec son affûtage
   (+0 à +10), et tu peux comparer ton arme à une autre, monstre par monstre.
@@ -62,7 +65,7 @@ d'installation dans la barre d'adresse).
 
 ## Version des données
 
-À jour pour le jeu **1.0.21** (relevé du 05/12/2026). Les valeurs viennent du fichier public
+À jour pour le jeu **1.0.23** (relevé du 07/12/2026). Les valeurs viennent du fichier public
 du jeu. Un contrôle quotidien signale dès que ce fichier change, et les corrections partent
 en ligne dans la foulée.
 

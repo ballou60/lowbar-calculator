@@ -206,6 +206,7 @@ dialog#inv::backdrop,dialog#perso::backdrop{background:rgba(0,0,0,.55)}
     <a href="#progression">Progression</a>
     <a href="#taches">Tâches</a>
     <a href="#farm">Farm</a>
+    <a href="#festin" id="tab-festin" hidden>Festin d'hiver</a>
     <a href="#combat">Combat</a>
     <a href="#materiaux">Fabrication</a>
     <a href="#outils">Outils</a>
@@ -328,6 +329,25 @@ Minerai de fer : 850
   <div class="res" id="r-farm"></div>
 </section>
 
+<!-- FESTIN (événement) -->
+<section class="pane" id="p-festin" hidden>
+  <aside class="ctl" id="f-ev">
+    <div class="grp"><span class="lbl">Bréchets</span>
+      <label class="fld">J'en ai déjà<input id="ev-have" type="number" min="0" value="0"></label>
+    </div>
+    <div class="grp"><span class="lbl">Par jour</span>
+      <label class="fld">Heures de tâches<input id="ev-task" type="number" min="0" max="24" step="0.5" value="24"></label>
+      <label class="fld">Dont heures en Bande de dindons<input id="ev-flock" type="number" min="0" max="24" step="0.5" value="0"></label>
+      <p class="hint">Les tâches hors ligne comptent aussi. Mets 24 si ton perso tourne en continu.</p>
+    </div>
+    <div class="grp"><span class="lbl">Clan</span>
+      <label class="fld">Paliers du Festin de clan<select id="ev-tiers"><option value="0">Aucun</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label class="fld">Niveau total<input id="ev-total" type="number" min="0" value="0"></label>
+    </div>
+  </aside>
+  <div class="res" id="r-ev"></div>
+</section>
+
 <!-- COMBAT -->
 <section class="pane" id="p-combat" hidden>
   <aside class="ctl" id="f-cb">
@@ -448,7 +468,7 @@ Minerai de fer : 850
 </section>
 
 <footer>
-  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 05/12/2026, à jour pour le jeu 1.0.21, noms tirés de la traduction française du client.</span>
+  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.</span>
   <span>Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.</span>
   <span>© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable — <a href="https://github.com/ballou60/lowbar-calculator/blob/main/LICENSE.md" target="_blank" rel="noopener">licence</a>.</span>
 </footer>
@@ -633,7 +653,35 @@ function makeCalc(D) {
     },
   };
 
-  return { pacing, autoToolSp, speedAt, rate, bestTask, farm, H, clampPlus, honedBonus, honedGuard, fight, toolLevels, lv1Copies, prod, expand, qteDe, parseTexte, b64u };
+  /* Événement (D.event) : la monnaie tombe à chaque seconde de tâche payée entre start et end,
+     hors ligne compris ; flock remplace task pendant la chasse. o = { now, have, hTask, hFlock, tiers }
+     en heures par jour, réparties uniformément. Les paliers de clan (tiers × wb) arrivent à une date
+     inconnue : ils comptent dans le total, pas dans les dates d'achat. */
+  function feast(o) {
+    const E = D.event;
+    if (!E) return null;
+    const hFlock = Math.max(0, Math.min(24, +o.hFlock || 0));
+    const hTask = Math.max(0, Math.min(24 - hFlock, +o.hTask || 0));
+    const perDay = hTask * E.rates.task + hFlock * E.rates.flock;
+    const from = Math.max(o.now, E.start), leftS = Math.max(0, E.end - from) / 1000;
+    const earned = Math.floor(perDay * leftS / 86400 + 1e-9);
+    const have = Math.max(0, Math.floor(+o.have || 0));
+    const nT = Math.max(0, Math.min(E.clan.tiers.length, Math.floor(+o.tiers || 0)));
+    const clan = E.clan.tiers.slice(0, nT).reduce((a, t) => a + t.wb, 0);
+    const total = have + earned + clan;
+    // date (ms) où le solde atteint price, ou null si jamais avant end
+    const when = price => {
+      if (have >= price) return o.now;
+      if (!perDay) return null;
+      const t = from + (price - have) / perDay * 86400000;
+      return t <= E.end + 1e-6 ? t : null;
+    };
+    const flockS = hFlock * leftS / 24;
+    const petP = 1 - Math.pow(1 - E.pet.ch, flockS / E.pet.ref);
+    return { perDay, leftS, earned, clan, total, when, flockS, petP, started: o.now >= E.start, over: o.now >= E.end };
+  }
+
+  return { pacing, autoToolSp, speedAt, rate, bestTask, farm, feast, H, clampPlus, honedBonus, honedGuard, fight, toolLevels, lv1Copies, prod, expand, qteDe, parseTexte, b64u };
 }
 </script>
 
@@ -838,8 +886,8 @@ const DICT = {
   // pied de page et erreurs
   'Impossible de charger les données du jeu. Recharge la page.': 'Could not load the game data. Reload the page.',
   'Calculateur de fan, non officiel. Données du fichier public du jeu (': 'Unofficial fan calculator. Data from the game’s public file (',
-  ') relevées le 05/12/2026, à jour pour le jeu 1.0.21, noms tirés de la traduction française du client.':
-    ') checked on 2026-12-05, up to date for game 1.0.21.',
+  ') relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.':
+    ') checked on 2026-12-07, up to date for game 1.0.23.',
   'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
     'Estimates: diary bonuses and some clan bonuses are not counted and can shift the times by a few %.',
   '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
@@ -866,6 +914,32 @@ const DICT = {
   // combat : affûtage et comparaison
   'Affûtage': 'Honing', 'Comparer': 'Compare', 'Comparer avec une autre arme': 'Compare with another weapon',
   'Autre arme': 'Other weapon', 'Avec {n}': 'With {n}',
+  // festin (événement)
+  'Bréchets': 'Wishbones', "J'en ai déjà": 'I already have', 'Par jour': 'Per day', 'Heures de tâches': 'Task hours',
+  'Dont heures en Bande de dindons': 'Of which Turkey Flock hours',
+  'Les tâches hors ligne comptent aussi. Mets 24 si ton perso tourne en continu.': 'Offline tasks count too. Use 24 if your character runs non-stop.',
+  'Clan': 'Clan', 'Paliers du Festin de clan': 'Clan Feast tiers', 'Aucun': 'None', 'Niveau total': 'Total level',
+  'Je veux acheter': 'I want to buy', '{n} en plus': 'Extra {n}', 'Titre « {n} »': '{n} name tag',
+  '1 par compte': '1 per account', 'illimité': 'no limit', 'Niveau total {n}+': 'Total level {n}+',
+  'pas avant la fin': 'not before the end', 'maintenant': 'now',
+  '{c} à la fin de la chasse': '{c} when the hunt ends', '{n} par jour · {d} de chasse restante': '{n} a day · {d} of hunting left',
+  'Fin de la chasse': 'Hunt ends', 'Fermeture de la boutique': 'Shop closes', 'Gagnés d’ici la fin': 'Earned by the end',
+  'Festin de clan': 'Clan Feast', 'Panier': 'Basket', 'Reste': 'Left over',
+  'Le festin commence le {d}.': 'The feast starts on {d}.',
+  'La chasse est finie. La boutique reste ouverte.': 'The hunt is over. The shop stays open.',
+  'Il manque {n} {c} pour ton panier.': 'Your basket is {n} {c} short.',
+  'Une heure par jour en Bande de dindons au lieu d’une tâche rapporte {n} de plus.': 'One hour a day of Turkey Flock instead of a task brings {n} more.',
+  'Panier payé le {d}.': 'Basket paid on {d}.', 'Panier payé avec les paliers de clan.': 'Basket paid with the clan tiers.',
+  '{n} demande un niveau total de {lv}.': '{n} needs a total level of {lv}.',
+  'Boutique du festin': 'Feast shop', 'Article': 'Item', 'Limite': 'Limit', 'Requis': 'Requires', 'Dispo le': 'Affordable on',
+  'À la fermeture de la boutique, chaque lot de {p} {c} restants devient 1 {x} : ici, {n} de plus.':
+    'When the shop closes, every {p} leftover {c} become 1 {x}: {n} more here.',
+  '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
+    '{pet}: about 1 per {h} h of Turkey Flock. With your hours, {p} chance of getting one by the end.',
+  '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: a rare Turkey Flock pet from total level {lv}.',
+  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
+    '{a} {c}/h from any task, {b}/h from Turkey Flocks ({s} Turkeys a fight). Each Clan Feast tier gives {w} {c} to members who hunted at least {m} Turkeys; when it lands is unknown, so it only counts in the total.',
+  'Aucun événement en cours.': 'No event running.',
   // farm
   'Ressource': 'Resource', 'Une quantité': 'A quantity', 'Jouer un certain temps': 'Play for a set time',
   'Quantité voulue': 'Quantity wanted', 'Heures': 'Hours', 'Minutes': 'Minutes',
@@ -939,7 +1013,7 @@ const { pacing, speedAt, rate, bestTask, honedBonus, honedGuard, prod, expand } 
 
 /* ---------- liens partageables ---------- */
 const PANES = {
-  progression: { f: 'f-prog', k: 'prog' }, taches: { f: 'f-task', k: 'task' }, farm: { f: 'f-farm', k: 'farm' }, combat: { f: 'f-cb', k: 'cb', x: ['cbView'] },
+  progression: { f: 'f-prog', k: 'prog' }, taches: { f: 'f-task', k: 'task' }, farm: { f: 'f-farm', k: 'farm' }, festin: { f: 'f-ev', k: 'feast' }, combat: { f: 'f-cb', k: 'cb', x: ['cbView'] },
   materiaux: { f: 'f-mat', k: 'mat', x: ['matList'] }, outils: { f: 'f-tool', k: 'tool' }, xp: { f: 'f-xp', k: 'xp' }, objets: { f: 'f-obj', k: 'obj' },
 };
 {
@@ -1360,6 +1434,73 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   window.addEventListener('llc-stock', run);
   window.addEventListener('llc-stockcount', run);
   run();
+}
+
+/* ---------- FESTIN : Bréchets gagnés d'ici la fin et boutique de l'événement ---------- */
+{
+  const E = D.event, tab = $('#tab-festin');
+  if (E && Date.now() < E.shopClose) {
+    tab.hidden = false;
+    tab.textContent = T(E.name);
+    const f = $('#f-ev');
+    const nm = s => s.kind === 'tag' ? t2('Titre « {n} »', { n: LANG === 'fr' ? T(s.n) : CAP1(s.n.replace(/_/g, ' ')) }) : T(s.n);
+    const cur = T(E.cur);
+    // la boutique se coche dans les réglages, pour être sauvegardée et partagée avec le reste
+    f.insertAdjacentHTML('beforeend', `<div class="grp"><span class="lbl">${esc(t('Je veux acheter'))}</span>
+      ${E.shop.filter(s => s.limit).map(s => `<label class="chk"><input id="ev-w-${esc(s.id)}" type="checkbox"> ${esc(nm(s))}</label>`).join('')}
+      <label class="fld">${esc(t2('{n} en plus', { n: T(E.exchange.n) }))}<input id="ev-chests" type="number" min="0" value="0"></label>
+    </div>`);
+    const save = persist(f, 'feast');
+    const totalLv = () => Object.keys(D.skills).reduce((a, sk) => a + (PERSO.lv[sk] || 1), 0);
+    if (!(+$('#ev-total').value > 0)) $('#ev-total').value = totalLv();
+    const DF = new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const date = ms => DF.format(new Date(ms));
+    function run() {
+      const now = Date.now();
+      const tot = Math.max(0, +$('#ev-task').value || 0), fl = Math.min(tot, Math.max(0, +$('#ev-flock').value || 0));
+      const r = C.feast({ now, have: $('#ev-have').value, hTask: tot - fl, hFlock: fl, tiers: $('#ev-tiers').value });
+      const lvTot = Math.max(0, Math.floor(+$('#ev-total').value || 0));
+      const chests = Math.max(0, Math.floor(+$('#ev-chests').value || 0));
+      const want = E.shop.filter(s => s.limit && $('#ev-w-' + s.id).checked);
+      const basket = want.reduce((a, s) => a + s.price, 0) + chests * E.exchange.price;
+      const bWhen = basket ? r.when(basket) : null;
+      const missing = Math.max(0, basket - r.total);
+      const locked = want.filter(s => s.minTotal && lvTot < s.minTotal);
+      const left = Math.max(0, r.total - basket), leftChests = Math.floor(left / E.exchange.price);
+      const rows = E.shop.map(s => {
+        const w = r.when(s.price);
+        const lock = s.minTotal && lvTot < s.minTotal;
+        return `<tr><td class="nm">${esc(nm(s))}</td><td class="n">${N0(s.price)}</td><td>${s.limit ? esc(t('1 par compte')) : esc(t('illimité'))}</td>
+          <td>${s.minTotal ? `<span class="pill${lock ? '' : ' good'}">${esc(t2('Niveau total {n}+', { n: s.minTotal }))}</span>` : '—'}</td>
+          <td>${w == null ? `<span class="pill">${esc(t('pas avant la fin'))}</span>` : w <= now ? `<span class="pill good">${esc(t('maintenant'))}</span>` : esc(date(w))}</td></tr>`;
+      }).join('');
+      const petH = 1 / (E.pet.ch * 3600 / E.pet.ref);
+      $('#r-ev').innerHTML = `
+        <div class="head">
+          ${hero(esc(t2('{c} à la fin de la chasse', { c: cur })), N0(r.total), esc(t2('{n} par jour · {d} de chasse restante', { n: N0(r.perDay), d: dur(r.leftS) })))}
+          <div class="kpis">${kpi(t('Fin de la chasse'), esc(date(E.end)), true)}${kpi(t('Fermeture de la boutique'), esc(date(E.shopClose)), true)}${kpi(t('Gagnés d’ici la fin'), N0(r.earned))}${kpi(t('Festin de clan'), N0(r.clan))}${kpi(t('Panier'), N0(basket))}${kpi(t('Reste'), N0(left))}</div>
+        </div>
+        ${r.started ? '' : `<p class="note">${esc(t2('Le festin commence le {d}.', { d: date(E.start) }))}</p>`}
+        ${r.over ? `<p class="warnbox">${esc(t('La chasse est finie. La boutique reste ouverte.'))}</p>` : ''}
+        ${basket ? (missing
+          ? `<p class="warnbox">${esc(t2('Il manque {n} {c} pour ton panier.', { n: N0(missing), c: cur }))}${r.leftS ? ' ' + esc(t2('Une heure par jour en Bande de dindons au lieu d’une tâche rapporte {n} de plus.', { n: N0((E.rates.flock - E.rates.task) * r.leftS / 86400) })) : ''}</p>`
+          : `<p class="note">${esc(bWhen != null ? t2('Panier payé le {d}.', { d: bWhen <= now ? t('maintenant') : date(bWhen) }) : t('Panier payé avec les paliers de clan.'))}</p>`) : ''}
+        ${locked.length ? `<p class="warnbox">${esc(t2('{n} demande un niveau total de {lv}.', { n: locked.map(nm).join(', '), lv: locked[0].minTotal }))}</p>` : ''}
+        <div><h3>${esc(t('Boutique du festin'))}</h3><div class="tbl"><table><thead><tr><th>${esc(t('Article'))}</th><th class="n">${esc(cur)}</th><th>${esc(t('Limite'))}</th><th>${esc(t('Requis'))}</th><th>${esc(t('Dispo le'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+        <p class="note">${esc(t2('À la fermeture de la boutique, chaque lot de {p} {c} restants devient 1 {x} : ici, {n} de plus.', { c: cur, x: T(E.exchange.n), p: N0(E.exchange.price), n: N0(leftChests) }))}</p>
+        <p class="note">${esc(lvTot >= E.pet.minTotal
+          ? t2('{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.', { pet: T(E.pet.n), h: N0(petH), p: pct(r.petP) })
+          : t2('{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.', { pet: T(E.pet.n), lv: E.pet.minTotal }))}</p>
+        <p class="note">${esc(t2('{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.',
+          { a: E.rates.task, b: E.rates.flock, c: cur, s: E.flock.size, w: N0(E.clan.tiers[0].wb), m: N0(E.clan.minTurkeys) }))}</p>`;
+    }
+    f.addEventListener('input', () => { save(); run(); });
+    window.addEventListener('llc-perso', () => { if (!store.get('feast', {})['ev-total']) { $('#ev-total').value = totalLv(); run(); } });
+    run();
+    setInterval(run, 60000);
+  } else {
+    $('#r-ev').innerHTML = `<p class="empty">${esc(t('Aucun événement en cours.'))}</p>`;
+  }
 }
 
 /* ---------- COMBAT ---------- */
@@ -2018,7 +2159,7 @@ $('#share').onclick = () => {
 }
 
 /* ---------- tabs (hash routing) ---------- */
-const panes = ['progression', 'taches', 'farm', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
+const panes = ['progression', 'taches', 'farm', 'festin', 'combat', 'materiaux', 'outils', 'xp', 'objets'];
 function show() {
   const h = location.hash.slice(1).split('?')[0];
   const cur = panes.includes(h) ? h : 'progression';

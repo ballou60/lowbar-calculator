@@ -180,3 +180,29 @@ test('farm : une tâche de fabrication consomme ses ingrédients', () => {
   const r = C.farm(task, D.meta.level_cap, 0, sansBonus, { items: 10 });
   for (const [n, q] of Object.entries(task.in)) proche(r.inputs[n], q * r.actions);
 });
+
+test('festin : 24 h de tâches sur tout l’événement = taux × durée', () => {
+  const E = D.event, h = (E.end - E.start) / 3600000;
+  const r = C.feast({ now: E.start, have: 0, hTask: 24, hFlock: 0, tiers: 0 });
+  assert.equal(r.earned, Math.floor(E.rates.task * h));
+  assert.equal(r.total, r.earned);
+  assert.equal(r.petP, 0);
+});
+
+test('festin : la Bande remplace la tâche, jamais plus de 24 h par jour', () => {
+  const E = D.event, h = (E.end - E.start) / 3600000;
+  const r = C.feast({ now: E.start, have: 0, hTask: 24, hFlock: 24, tiers: 0 });
+  assert.equal(r.perDay, 24 * E.rates.flock);
+  assert.equal(r.earned, Math.floor(E.rates.flock * h));
+  assert.ok(r.petP > 0 && r.petP < 1);
+});
+
+test('festin : paliers de clan et date d’achat', () => {
+  const E = D.event, now = E.start + 86400000;
+  const r = C.feast({ now, have: 100, hTask: 24, hFlock: 0, tiers: 2 });
+  assert.equal(r.clan, E.clan.tiers[0].wb + E.clan.tiers[1].wb);
+  assert.equal(r.when(50), now);
+  proche(r.when(100 + 24 * E.rates.task), now + 86400000, 1e-3);
+  assert.equal(r.when(1e9), null);
+  assert.equal(C.feast({ now: E.end + 1, have: 0, hTask: 24, hFlock: 0, tiers: 0 }).earned, 0);
+});

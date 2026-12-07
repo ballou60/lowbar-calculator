@@ -49,7 +49,7 @@ node --test tools/calculs.test.mjs
 
 Sans dépendance ni navigateur : le test lit le bloc `<script id="calc">` de `index.html` et
 l'exécute avec le vrai `data.json`. Il couvre le rythme d'XP, la vitesse des outils, les copies
-pour monter un outil, le farm (quantité ou durée), l'affûtage, le combat (dont le cas de référence du fichier public :
+pour monter un outil, le farm (quantité ou durée), les Bréchets du Festin d'hiver, l'affûtage, le combat (dont le cas de référence du fichier public :
 niv. 70 mêlée +80 → coup max 18), la chaîne de fabrication avec stock, l'import de texte et les
 liens partageables. Une formule qui décide d'un chiffre affiché va dans ce bloc, avec son test.
 
@@ -58,7 +58,7 @@ Pour republier sans rien modifier : onglet **Actions** → *Publier sur GitHub P
 
 ## Mettre à jour après un patch du jeu
 
-`data.json` reflète le jeu au 05/12/2026 (jeu 1.0.21, fichier public `gamedata` 0.2-data).
+`data.json` reflète le jeu au 07/12/2026 (jeu 1.0.23, fichier public `gamedata` 0.2-data).
 
 Attention : la version du fichier public (`0.2-data`) est une version de balance, pas celle
 du client. Le jeu peut passer de 1.0.19 à 1.0.21 sans que le fichier bouge d'un octet — c'est
@@ -85,7 +85,12 @@ node tools/verifier-data.mjs data.json gamedata.json
 ```
 
 Le script recoupe plus de mille valeurs — table d'XP, tâches de chaque compétence, outils,
-équipement, monstres, boss, nourriture, homestead, clan — et affiche chaque écart.
+équipement, monstres, boss, nourriture, homestead (prérequis compris), clan, événement en cours —
+et affiche chaque écart.
+
+**Événements.** `data.json` reprend dans `event` l'événement du fichier public (`events`) : dates,
+taux, boutique, paliers de clan. L'onglet *Festin* ne s'affiche qu'entre l'ouverture et la
+fermeture de la boutique ; à l'événement suivant, régénère `event` et vérifie ses textes.
 
 Les monstres sont comparés **par nom** : le jeu ne publie qu'un échantillon de 12 monstres,
 et les cinq que nous avons en plus (Chevalier noyé, Colosse Creux, Basilic, Kraken, Géant de

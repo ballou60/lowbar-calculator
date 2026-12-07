@@ -49,7 +49,7 @@ node --test tools/calculs.test.mjs
 
 No dependency, no browser: the test reads the `<script id="calc">` block from `index.html` and
 runs it against the real `data.json`. It covers XP pacing, tool speed, the copies needed to
-level a tool, farming (quantity or time), honing, combat (including the public file's reference case: lv. 70 melee +80 →
+level a tool, farming (quantity or time), Winter Feast Wishbones, honing, combat (including the public file's reference case: lv. 70 melee +80 →
 max hit 18), the crafting chain with stock, text import and shareable links. A formula that
 decides a displayed number belongs in that block, with its test.
 
@@ -58,7 +58,7 @@ To republish without changing anything: **Actions** tab → *Publier sur GitHub 
 
 ## Updating after a game patch
 
-`data.json` reflects the game as of 2026-12-05 (game 1.0.21, public `gamedata` file 0.2-data).
+`data.json` reflects the game as of 2026-12-07 (game 1.0.23, public `gamedata` file 0.2-data).
 
 Careful: the public file's version (`0.2-data`) is a balance version, not the client's. The
 game can go from 1.0.19 to 1.0.21 without that file changing by a single byte — which is
@@ -85,7 +85,12 @@ node tools/verifier-data.mjs data.json gamedata.json
 ```
 
 The script cross-checks over a thousand values — XP table, every skill's tasks, tools, gear,
-monsters, bosses, food, homestead, clan — and prints every mismatch.
+monsters, bosses, food, homestead (prerequisites included), clan, the running event — and prints
+every mismatch.
+
+**Events.** `data.json` copies the public file's event (`events`) into `event`: dates, rates, shop,
+clan tiers. The *Feast* tab only shows between the event's start and its shop closing; for the
+next event, regenerate `event` and check its texts.
 
 Monsters are matched **by name**: the game publishes only a 12-monster sample, and the five we
 have on top of it (Drowned Knight, Hollow Colossus, Basilisk, Kraken, Stone Giant) are merely

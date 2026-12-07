@@ -18,6 +18,9 @@ The page opens in your browser's language by default.
 - **Farm** — pick a resource and either a quantity (1,000 logs, 5,000 bars…) or an amount of play
   time. You get the time it takes or the amount you end up with, the XP earned, the levels gained
   on the way, and the ingredients you need compared with your stock.
+- **Winter Feast** — shown only while the event runs. Your Wishbones when the hunt ends, from your
+  daily task and Turkey Flock hours, the date each shop item becomes affordable, your basket, and
+  the Supply Chests your leftovers will turn into.
 - **Combat** — the best target for your gear, with hit chance, kills per hour, XP/h and drops.
   Monsters and bosses. Every piece takes its honing level (+0 to +10), and you can compare your
   weapon with another one, monster by monster.
@@ -58,7 +61,7 @@ can install it like an app (“Add to Home screen”, or the install icon in the
 
 ## Game version
 
-Up to date for game **1.0.21** (checked 2026-12-05). The values come from the game's public
+Up to date for game **1.0.23** (checked 2026-12-07). The values come from the game's public
 data file. A daily check flags any change to that file, and fixes go live straight after.
 
 ## Windows app
