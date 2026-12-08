@@ -378,6 +378,7 @@ Minerai de fer : 850
         <label class="fld">Hall<select id="cb-hall"></select></label>
         <label class="fld">Escouade<select id="cb-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
       </div>
+      <span id="cb-hearth-slot"></span>
       <label class="chk"><input id="cb-grounds" type="checkbox"> Terrains de chasse (réapparition ÷2)</label>
     </div>
     <details class="adv"><summary class="lbl">Avancé</summary><div class="grp">
@@ -750,7 +751,7 @@ const DICT = {
   'Tâche': 'Task', 'XP déjà faite dans le niveau': 'XP already earned in the level',
   'Meilleure à chaque niveau': 'Best at every level', 'Mes bonus': 'My bonuses',
   'Outil': 'Tool', 'Meilleur disponible (auto)': 'Best available (auto)', 'Aucun': 'None', 'Aucune': 'None',
-  'Potion': 'Potion', 'Homestead, vitesse (%)': 'Homestead, speed (%)', 'Hall de clan': 'Clan hall',
+  'Potion': 'Potion', 'Homestead, vitesse (%)': 'Homestead, speed (%)', 'Hall de clan': 'Clan hall', 'Cheminée du festin': 'Feast hearth',
   'Escouade': 'Squad', 'Familier de la compétence (+{n} % XP)': 'Skill pet (+{n}% XP)',
   'Vitesse de fabrication': 'Crafting speed', 'Bonus de vitesse moyen (%)': 'Average speed bonus (%)',
   'Pour estimer la durée des étapes de craft en amont.': 'Used to estimate how long the upstream crafting steps take.',
@@ -1049,6 +1050,12 @@ const potionFits = (eff, skill) => eff.group === 'all' || (D.potSlots[eff.group]
 
 /* ---------- shared bonus block ---------- */
 const hallOpts = '<option value="0">Aucun</option>' + D.hall.map(h => `<option value="${h.xp}">${esc(h.n)} +${h.xp} %</option>`).join('');
+/* Cheminée du festin d'hiver : bonus d'XP pour tous qui monte avec les dons (paliers 2/5/10/15/20 %) et
+   redescend avec le temps. Le champ n'apparaît que pendant la chasse ; hors événement il compte pour 0. */
+const HEARTH = [2, 5, 10, 15, 20];
+const hearthOn = () => D.event && Date.now() >= D.event.start && Date.now() < D.event.end;
+const hearthFld = id => `<label class="fld"${hearthOn() ? '' : ' hidden'}>Cheminée du festin<select id="${id}"><option value="0">Aucun</option>${HEARTH.map(v => `<option value="${v}">+${v} %</option>`).join('')}</select></label>`;
+const hearthPct = id => hearthOn() ? (+$('#' + id).value || 0) : 0;
 function bonusPanel(p) {
   return `<div class="grp"><span class="lbl">Mes bonus</span>
     <label class="fld">Outil<select id="${p}-tool"></select></label>
@@ -1058,6 +1065,7 @@ function bonusPanel(p) {
       <label class="fld">Hall de clan<select id="${p}-hall">${hallOpts}</select></label>
       <label class="fld">Escouade<select id="${p}-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
     </div>
+    ${hearthFld(p + '-hearth')}
     <label class="chk"><input id="${p}-pet" type="checkbox"> ${t2("Familier de la compétence (+{n} % XP)", { n: D.pets.skill.xp_pct })}</label>
   </div>`;
 }
@@ -1154,7 +1162,7 @@ function readBonus(p, skill) {
   const tool = tv === 'mine' ? myTool(skill) : D.tools.find(t => t.n === tv);
   const pot = potions.find(x => x.n === $(`#${p}-pot`).value);
   const fit = pot && potionFits(pot.eff, skill);
-  const xpPct = (+$(`#${p}-hall`).value || 0) + (+$(`#${p}-squad`).value || 0) + ($(`#${p}-pet`).checked ? D.pets.skill.xp_pct : 0);
+  const xpPct = (+$(`#${p}-hall`).value || 0) + (+$(`#${p}-squad`).value || 0) + hearthPct(p + '-hearth') + ($(`#${p}-pet`).checked ? D.pets.skill.xp_pct : 0);
   return {
     xpPct, potXp: fit ? (pot.eff.xp_pct || 0) : 0,
     speedPct: (tool && tool.sk === skill ? tool.sp : 0) + Math.max(0, +$(`#${p}-hs`).value || 0) + (fit ? (pot.eff.speed_pct || 0) : 0),
@@ -1509,6 +1517,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const EQ = Object.entries(D.eq).map(([n, e]) => ({ n, ...e }));
   let view = store.get('cbView', 'monsters');
   $('#cb-hall').innerHTML = hallOpts;
+  $('#cb-hearth-slot').outerHTML = hearthFld('cb-hearth');
   $('#cb-pot').innerHTML = '<option value="0">Aucune</option>' + potions.filter(x => x.eff.dmg_pct).map(x => `<option value="${x.eff.dmg_pct}">${esc(T(x.n))} · +${x.eff.dmg_pct} %</option>`).join('');
   $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(t2("{n} · {h} PV", { n: T(n), h: N0(h) }))}</option>`).join('');
   const plusOpts = Array.from({ length: C.H.max + 1 }, (_, i) => `<option value="${i}">+${i}</option>`).join('');
@@ -1554,7 +1563,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const o = gear(w, Math.max(0, +$('#cb-bonus').value || 0));
     const wn2 = $('#cb-wpn2').value, w2 = D.eq[wn2];
     const o2 = cmp ? gear(w2, w2 ? honedBonus(w2.bonus, $('#cb-plus2').value) : 0) : null;
-    const xpMult = 1 + ((+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0)) / 100;
+    const xpMult = 1 + ((+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0) + hearthPct('cb-hearth')) / 100;
     const foodN = $('#cb-food').value, heal = D.food[foodN] || 1;
     const hpMax = D.combat.hp.base + D.combat.hp.per_level * L;
     const scale = D.cxp.scale[L - 1];
