@@ -24,6 +24,9 @@ html{-webkit-text-size-adjust:100%}body{margin:0;padding:0 16px}
   --f-num:'JetBrains Mono',ui-monospace,Consolas,monospace;
   --r:10px;
 }
+/* Coréen : Inter n'a pas de hangul, on nomme les polices système qui en ont, et on coupe entre les mots. */
+:root:lang(ko){--f-body:'Inter','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif}
+:lang(ko) body{word-break:keep-all;overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0d0f14; --surface:#141820; --sunk:#1a1f2a; --line:#232a3a; --line2:#2f374b;
   --ink:#e1e5ee; --dim:#8b93a7; --faint:#5f677b;
@@ -226,6 +229,23 @@ dialog#inv::backdrop,dialog#perso::backdrop{background:rgba(0,0,0,.55)}
           <path d="M0 0l60 30m0-30L0 30" stroke="#c8102e" stroke-width="3"/>
           <path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>
           <path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/>
+        </g>
+      </svg>
+    </button>
+    <button type="button" data-lang="ko" title="한국어" aria-label="한국어">
+      <svg viewBox="-36 -24 72 48" aria-hidden="true">
+        <rect x="-36" y="-24" width="72" height="48" fill="#fff"/>
+        <g transform="rotate(33.69)">
+          <path d="M-12 0a12 12 0 0 1 24 0z" fill="#cd2e3a"/>
+          <path d="M-12 0a12 12 0 0 0 24 0z" fill="#0047a0"/>
+          <circle cx="-6" r="6" fill="#cd2e3a"/>
+          <circle cx="6" r="6" fill="#0047a0"/>
+        </g>
+        <g fill="#000">
+          <g transform="rotate(-56.31) translate(0 -22)"><rect x="-6" y="-4" width="12" height="2"/><rect x="-6" y="-1" width="12" height="2"/><rect x="-6" y="2" width="12" height="2"/></g>
+          <g transform="rotate(56.31) translate(0 -22)"><rect x="-6" y="-4" width="5.5" height="2"/><rect x="0.5" y="-4" width="5.5" height="2"/><rect x="-6" y="-1" width="12" height="2"/><rect x="-6" y="2" width="5.5" height="2"/><rect x="0.5" y="2" width="5.5" height="2"/></g>
+          <g transform="rotate(-123.69) translate(0 -22)"><rect x="-6" y="-4" width="12" height="2"/><rect x="-6" y="-1" width="5.5" height="2"/><rect x="0.5" y="-1" width="5.5" height="2"/><rect x="-6" y="2" width="12" height="2"/></g>
+          <g transform="rotate(123.69) translate(0 -22)"><rect x="-6" y="-4" width="5.5" height="2"/><rect x="0.5" y="-4" width="5.5" height="2"/><rect x="-6" y="-1" width="5.5" height="2"/><rect x="0.5" y="-1" width="5.5" height="2"/><rect x="-6" y="2" width="5.5" height="2"/><rect x="0.5" y="2" width="5.5" height="2"/></g>
         </g>
       </svg>
     </button>
@@ -627,7 +647,7 @@ function makeCalc(D) {
       if (q == null || !nom) continue;
 
       nom = nom.replace(/[\s:：=\-–—]+$/, '').replace(/^[\s:：=]+/, '').trim();
-      if (!nom || !/[a-zà-ÿ]/i.test(nom)) continue;
+      if (!nom || !/\p{L}/u.test(nom)) continue;
       lignes.push({ raw: ligne.trim(), n: match(nom) || null, q: Math.max(0, q) });
     }
     // un même objet cité deux fois : on additionne
@@ -696,8 +716,9 @@ const $ = (s, r = document) => r.querySelector(s);
    partout ailleurs, la passe i18n() traduit le DOM une fois qu'il est écrit. */
 const LANG = (() => {
   let v; try { v = JSON.parse(localStorage.getItem('llc.lang')) } catch {}
-  if (v === 'fr' || v === 'en') return v;
-  return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+  if (v === 'fr' || v === 'en' || v === 'ko') return v;
+  const nav = (navigator.language || 'fr').toLowerCase();
+  return nav.startsWith('fr') ? 'fr' : nav.startsWith('ko') ? 'ko' : 'en';
 })();
 document.documentElement.lang = LANG;
 const DICT = {
@@ -953,12 +974,285 @@ const DICT = {
   'Seules les actions terminées sont comptées.': 'Only finished actions are counted.',
   "Affûtage : +{b} % de bonus d'arme ou +{g} % de garde par niveau, jusqu'à +{m}.":
     'Honing: +{b}% weapon bonus or +{g}% guard per level, up to +{m}.',
+  // textes encore en dur, repérés en affichant la page en coréen
+  'Farm': 'Farm', "Festin d'hiver": 'Winter Feast', 'Rechercher…': 'Search…', 'Cibles': 'Targets',
+  'Plan à copier': 'Plan to copy', 'Toutes': 'All', 'XP totale': 'Total XP', 'Rythme': 'Rate',
+  'Cumul depuis 1': 'Total from 1', 'pendant {n} actions': 'for {n} actions',
+  'amélioration de {n} (écran Outils)': 'upgrade of {n} (Tools screen)',
+  'Bûche de chêne x1 234\nMinerai de fer : 850\n120 Barre de bronze': 'Oak log x1,234\nIron ore: 850\n120 Bronze bar',
 };
-const t = s => LANG === 'fr' ? s : (DICT[s] ?? s);
+/* Coréen : mêmes clés françaises que DICT. Les termes du jeu (Premium Charter, 홈스테드, 토벌,
+   연마, 소원뼈…) reprennent ceux de koreana.json dans le client. Une phrase absente ici
+   s'affiche en anglais plutôt qu'en français. */
+const KO = {
+  // en-tête et navigation
+  'Calculateur': '계산기', 'Calculateurs': '계산기', 'Charter Premium': 'Premium Charter',
+  'Progression': '레벨 진행', 'Tâches': '작업', 'Combat': '전투', 'Fabrication': '제작',
+  'Outils': '도구', "Table d'XP": '경험치 표', 'Objets': '아이템', 'Inventaire': '인벤토리',
+  // inventaire
+  'Mon inventaire': '내 인벤토리', 'Fermer': '닫기',
+  "La lecture des captures n'est pas disponible ici. Ouvre la page sur claude.ai en étant connecté, ou saisis ton stock directement dans les plans.":
+    '여기서는 스크린샷 읽기를 쓸 수 없습니다. claude.ai에 로그인한 상태로 페이지를 열거나, 계획에 보유량을 직접 입력하세요.',
+  'Fais une capture de ton coffre ou inventaire en jeu (Win + Maj + S), puis colle-la ici avec Ctrl + V. Tu peux en mettre plusieurs.':
+    '게임 안에서 보관함이나 인벤토리를 캡처한 뒤(Win + Shift + S) Ctrl + V로 여기에 붙여 넣으세요. 여러 장도 됩니다.',
+  'Colle (Ctrl + V) ou dépose tes captures ici': '스크린샷을 붙여 넣거나(Ctrl + V) 여기에 끌어다 놓으세요',
+  'ou choisis des fichiers': '또는 파일 선택', 'Lire les captures': '스크린샷 읽기',
+  'Lecture en cours… (souvent 20 à 60 s)': '읽는 중… (보통 20~60초)',
+  // import par texte
+  'Importer depuis un texte': '텍스트에서 가져오기',
+  'Dans le jeu, ouvre ton sac et utilise « Copier mes objets en texte », puis colle le résultat ici. Un fichier .txt déposé sur la zone marche aussi.':
+    '게임에서 가방을 열고 「아이템 목록을 텍스트로 복사」를 누른 뒤, 결과를 여기에 붙여 넣으세요. .txt 파일을 끌어다 놓아도 됩니다.',
+  "Liste d'objets à lire": '읽을 아이템 목록',
+  'Lire le texte': '텍스트 읽기', 'ou choisis un fichier .txt': '또는 .txt 파일 선택',
+  'Aucun objet reconnu dans ce texte.': '이 텍스트에서 알아본 아이템이 없습니다.',
+  '{n} objets lus.': '아이템 {n}개를 읽었습니다.',
+  '{n} lignes lues, {k} à corriger ci-dessous.': '{n}줄을 읽었습니다. 아래에서 {k}줄을 고쳐 주세요.',
+  'Fichier illisible.': '파일을 읽을 수 없습니다.',
+  'Lu dans ton texte · {n} objets': '텍스트에서 읽음 · 아이템 {n}개',
+  'Lu sur tes captures · {n} objets': '스크린샷에서 읽음 · 아이템 {n}개',
+  "Vérifie les quantités avant d'appliquer.": '적용하기 전에 수량을 확인하세요.',
+  "{k} nom non reconnu : choisis l'objet ou laisse « ignorer ».": '알아보지 못한 이름 {k}개: 아이템을 고르거나 「무시」로 두세요.',
+  "{k} noms non reconnus : choisis l'objet ou laisse « ignorer ».": '알아보지 못한 이름 {k}개: 아이템을 고르거나 「무시」로 두세요.',
+  'Lu': '읽은 내용', '— ignorer —': '— 무시 —',
+  'Stock mis à jour.': '보유량을 갱신했습니다.', 'Mon stock actuel': '현재 보유량',
+  'Mon stock actuel · {n} objets': '현재 보유량 · 아이템 {n}개',
+  "Vide pour l'instant.": '아직 비어 있습니다.', 'Remplacer mon stock': '보유량 덮어쓰기',
+  'Ajouter à mon stock': '보유량에 더하기', 'Vider mon stock': '보유량 비우기',
+  "Aucun objet lu sur ces captures. Essaie une capture plus serrée sur la grille d'objets.":
+    '이 스크린샷에서 읽은 아이템이 없습니다. 아이템 칸만 더 좁게 캡처해 보세요.',
+  'Objet pour {n}': '{n}에 해당하는 아이템', 'Quantité de {n}': '{n} 수량', 'Retirer la capture {n}': '스크린샷 {n} 빼기',
+  'Autorisation refusée : la page ne peut pas utiliser Claude.': '권한 거부: 이 페이지는 Claude를 쓸 수 없습니다.',
+  "Claude n'est pas disponible pour ce compte.": '이 계정에서는 Claude를 쓸 수 없습니다.',
+  "Trop de demandes ou limite d'usage atteinte. Réessaie plus tard.": '요청이 너무 많거나 사용 한도에 도달했습니다. 나중에 다시 시도하세요.',
+  'Image refusée : essaie une autre capture (PNG ou JPG).': '이미지가 거부되었습니다. 다른 스크린샷(PNG 또는 JPG)으로 해 보세요.',
+  "La réponse n'était pas lisible. Réessaie, idéalement avec une capture plus serrée.": '응답을 읽을 수 없었습니다. 가능하면 더 좁게 캡처해서 다시 시도하세요.',
+  'Ta session claude.ai a expiré : reconnecte-toi.': 'claude.ai 세션이 만료되었습니다. 다시 로그인하세요.',
+  "L'envoi d'images n'est pas disponible ici.": '여기서는 이미지를 보낼 수 없습니다.',
+  "Claude n'a pas pu traiter ces images.": 'Claude가 이 이미지를 처리하지 못했습니다.',
+  'La lecture a échoué. Réessaie.': '읽기에 실패했습니다. 다시 시도하세요.',
+  // commandes communes
+  'Compétence': '스킬', 'Objectif': '목표', 'Niveau actuel': '현재 레벨', 'Niveau visé': '목표 레벨',
+  'Tâche': '작업', 'XP déjà faite dans le niveau': '현재 레벨에서 이미 얻은 경험치',
+  'Meilleure à chaque niveau': '레벨마다 가장 좋은 작업', 'Mes bonus': '내 보너스',
+  'Outil': '도구', 'Meilleur disponible (auto)': '쓸 수 있는 최고 도구 (자동)', 'Aucun': '없음', 'Aucune': '없음',
+  'Potion': '물약', 'Homestead, vitesse (%)': '홈스테드, 속도 (%)', 'Hall de clan': '클랜 홀', 'Cheminée du festin': '만찬 화로',
+  'Escouade': '동료', 'Familier de la compétence (+{n} % XP)': '스킬 펫 (경험치 +{n}%)',
+  'Vitesse de fabrication': '제작 속도', 'Bonus de vitesse moyen (%)': '평균 속도 보너스 (%)',
+  'Pour estimer la durée des étapes de craft en amont.': '앞 단계 제작에 걸리는 시간을 추정하는 데 씁니다.',
+  'Ton niveau': '내 레벨', 'Voir aussi les tâches verrouillées': '잠긴 작업도 보기',
+  'Vitesse': '속도', 'Niveau': '레벨', 'Niveau {lv}': '레벨 {lv}', 'Type': '종류', 'Quantité': '수량',
+  // progression
+  'XP à gagner': '얻어야 할 경험치', 'Actions': '행동 횟수', 'Bonus': '보너스', 'Sous-métiers': '하위 스킬',
+  'Plan': '계획', '{n} étape': '{n}단계', '{n} étapes': '{n}단계', 'Niveaux': '레벨', 'Durée': '시간',
+  'Tu récoltes': '채집', 'Tu fabriques': '제작',
+  'Tu es déjà au niveau maximum ({cap}).': '이미 최대 레벨({cap})입니다.',
+  "L'XP par action baisse entre les niveaux 30 et 80 (×{f} à partir de 80). Le rythme est recalculé à chaque niveau.":
+    '행동당 경험치는 레벨 30에서 80 사이에 줄어듭니다(80부터 ×{f}). 속도는 레벨마다 다시 계산합니다.',
+  '{sk} demande la Premium Charter au-delà du niveau {lv}.': '{sk}을(를) 레벨 {lv} 넘게 올리려면 Premium Charter가 필요합니다.',
+  'pour pratiquer {sk} au-delà du niveau {lv}.': '{sk}을(를) 레벨 {lv} 넘게 올리는 데 필요합니다.',
+  'Premium Charter requise.': 'Premium Charter가 필요합니다.', 'Premium Charter requise': 'Premium Charter 필요',
+  // tâches
+  'Meilleure tâche': '최고 작업', 'XP/h avec {n}': '{n} 기준 경험치/시', 'Rythme au niv. {lv}': 'Lv {lv} 기준 속도',
+  'Prochain déblocage': '다음 해금', 'tout est débloqué': '모두 해금됨',
+  'Niv.': 'Lv', 'XP / action': '경험치 / 행동', 'Objets/h': '아이템/시', 'meilleure': '최고',
+  'Niv. requis': '필요 Lv', 'Temps par compétence': '스킬별 시간',
+  'Les tâches verrouillées sont calculées au niveau où elles se débloquent.': '잠긴 작업은 해금되는 레벨 기준으로 계산합니다.',
+  'les sites tournent chaque semaine, ils ne sont pas tous ouverts en même temps.': '장소는 매주 바뀌므로 한꺼번에 모두 열려 있지는 않습니다.',
+  'consomme {quoi} par heure': '시간당 {quoi} 소모', 'soigne {n} PV': 'HP {n} 회복',
+  // combat
+  'Personnage': '캐릭터', 'Style': '전투 방식', 'Mêlée': '근접', 'Distance': '원거리', 'Magie': '마법',
+  'Niveau de Massacre': '토벌 레벨', 'Équipement': '장비', 'Arme': '무기', 'Mains nues': '맨손',
+  'Tête': '머리', 'Torse': '몸', 'Jambes': '다리', 'Bouclier': '방패', 'Rien': '없음',
+  'Consommables': '소모품', 'Nourriture': '음식', 'Clan': '클랜', 'Hall': '회관',
+  'Terrains de chasse (réapparition ÷2)': '사냥터 (재등장 ÷2)', 'Avancé': '고급',
+  "Bonus d'arme (après affûtage)": '무기 보너스 (연마 후)',
+  'Réduction de réapparition du journal (%)': '일지 재등장 감소 (%)',
+  'Meilleure cible': '최고 사냥감', 'XP/h sur {n}': '{n} 상대 경험치/시', 'Coup max': '최대 피해', 'Garde': '방어도',
+  '−{n} % dégâts': '피해 −{n}%', 'PV max': '최대 HP', 'Monstres': '몬스터', 'Boss': '보스',
+  'Cible': '대상', 'Touche': '명중', 'Par kill': '마리당', 'Kills/h': '처치/시',
+  'faible au {d}': '{d}에 약함', '{l} par heure': '시간당 {l}', 'butin ×{m}': '전리품 ×{m}',
+  'frappe ≥ tes PV': '피해 ≥ 내 HP', 'arme accordée': '조율된 무기',
+  "Combat déterministe : touche × (coup max ÷ 2) à chaque attaque. La faiblesse donne −20 % de défense et +20 % de dégâts, l'arme accordée +30 % contre son boss.":
+    '전투는 확정 계산입니다: 공격마다 명중률 × (최대 피해 ÷ 2). 약점을 찌르면 방어 −20%, 피해 +20%이고, 조율된 무기는 해당 보스에게 +30%입니다.',
+  'Chaque boss coûte 1 {k}. Butin ×{m1} à partir de {p1} de touche, ×{m2} à partir de {p2}.':
+    '보스마다 {k} 1개가 듭니다. 명중률 {p1}부터 전리품 ×{m1}, {p2}부터 ×{m2}.',
+  'Les monstres Massacre donnent aussi {p} de leur XP en Massacre.': '토벌 몬스터는 경험치의 {p}를 토벌 경험치로도 줍니다.',
+  // fabrication
+  'Ajouter un objet': '아이템 추가', 'Ajouter': '추가', 'Ajouter tous les outils': '도구 전부 추가',
+  'Palier': '등급', "Jusqu'au niveau": '목표 레벨', 'Ajouter les 5 outils': '도구 5개 추가',
+  "Hache, pioche, canne, faucille et pelle, en partant de zéro. L'outil Lv5 du palier précédent, consommé au passage Lv1 → Lv2, n'est pas compté.":
+    '도끼, 곡괭이, 낚싯대, 낫, 삽을 처음부터 만듭니다. Lv1 → Lv2 강화에 소모되는 이전 등급 Lv5 도구는 계산하지 않습니다.',
+  "Le combustible du fourneau n'est pas compté.": '용광로 연료는 계산하지 않습니다.',
+  "Ta liste est vide. Ajoute des objets à gauche, ou tous les outils d'un palier d'un coup.":
+    '목록이 비어 있습니다. 왼쪽에서 아이템을 추가하거나, 한 등급의 도구를 한꺼번에 추가하세요.',
+  'Objet': '아이템', 'Vider la liste': '목록 비우기', 'Liste de {n} objets': '아이템 {n}개 목록',
+  'Ressources de base': '기본 자원', 'Étapes': '단계', 'Valeur de raid': '레이드 가치',
+  'de travail en tout, compétences à la suite': '총 작업 시간 (스킬을 하나씩 차례로)',
+  'consomme aussi {n}': '{n}도 소모',
+  // outils
+  "Je l'ai en": '보유 레벨', 'Je ne l\'ai pas': '없음', 'Je veux': '목표',
+  "J'ai déjà l'outil Lv5 du palier d'avant": '이전 등급 Lv5 도구를 이미 가지고 있음',
+  'Décoche pour compter toute la chaîne depuis le Bronze.': '체크를 풀면 청동부터 전 과정을 계산합니다.',
+  'Aucun outil pour cette compétence': '이 스킬에는 도구가 없습니다',
+  'Tu as déjà ce niveau.': '이미 그 레벨입니다.',
+  'Compté comme déjà possédé :': '이미 보유한 것으로 계산:',
+  '(consommé au passage Lv1 → Lv2).': '(Lv1 → Lv2 강화에 소모).',
+  'Outils Lv1 à fabriquer': '만들 Lv1 도구', 'Paliers': '등급', 'Copies pour monter': '강화에 필요한 개수',
+  'Vers le suivant': '다음 레벨까지', 'Tous les outils de {sk} · meilleur +{p} %': '{sk} 도구 전체 · 최고 +{p}%',
+  "« Lv1 au total » : copies Lv1 pour atteindre ce niveau en partant de zéro, sans compter le palier d'avant.":
+    '「Lv1 합계」: 이전 등급을 빼고 처음부터 이 레벨까지 필요한 Lv1 도구 개수.',
+  'de travail · +{p} % de vitesse en {sk}': '작업 시간 · {sk} 속도 +{p}%',
+  "Écran Outils : améliore {n} jusqu'à Lv{lv}": '도구 화면: {n}을(를) Lv{lv}까지 강화',
+  "jusqu'à Lv{lv} · {q} copies Lv1": 'Lv{lv}까지 · Lv1 {q}개',
+  '+{p} % vitesse en {sk} · dès le niv. {lv}': '{sk} 속도 +{p}% · Lv {lv}부터',
+  // file d'attente / stock
+  'Plan de file d’attente': '대기열 계획', 'Besoin': '필요', 'En stock': '보유',
+  'En stock : {n}': '보유: {n}', 'en stock': '보유', 'Arrêter à': '멈출 수량',
+  'Arrêter après N objets': 'N개 후 멈추기', 'Copier le plan': '계획 복사', 'Copié': '복사됨',
+  'Sélectionné, fais Ctrl+C': '선택됨, Ctrl+C를 누르세요', 'Remettre à zéro': '초기화',
+  "J'ai déjà tout": '이미 다 있음', "J'ai tout": '다 있음',
+  '{n} tâches restantes': '남은 작업 {n}개', 'Avoir en stock : {q} {n}': '보유 목표: {n} {q}개',
+  '{k}. {sk} · {n} · arrêt à {q}': '{k}. {sk} · {n} · {q}개에서 멈춤',
+  // table d'XP
+  'Durées avec la meilleure tâche débloquée et tes bonus, en jouant 24 h/24.':
+    '해금된 최고 작업과 내 보너스로, 하루 24시간 플레이 기준 시간입니다.',
+  'meilleure tâche, 24 h/24': '최고 작업, 하루 24시간',
+  // objets
+  'Rechercher': '검색', 'Rechercher un objet': '아이템 검색',
+  "Nom d'objet ou de familier…": '아이템 또는 펫 이름…', 'Filtres': '필터',
+  'Tous les objets': '모든 아이템', 'Ressources récoltées': '채집 자원',
+  'Objets fabriqués': '제작 아이템', 'Armes': '무기', 'Armures': '방어구',
+  'Butin de combat': '전투 전리품', 'Familiers seulement': '펫만',
+  'Du niveau': '최소 레벨', 'Au niveau': '최대 레벨',
+  "Montrer les améliorations d'outils (Lv2 à Lv5)": '도구 강화 단계도 보기 (Lv2~Lv5)',
+  'Objets trouvés': '찾은 아이템', 'niveaux {lo} à {hi}': '레벨 {lo}~{hi}',
+  'Objets par niveau': '레벨별 아이템', 'Familiers': '펫',
+  'Aucun objet ne correspond à ces filtres.': '이 필터에 맞는 아이템이 없습니다.',
+  'Aucun résultat': '결과 없음', 'Rareté': '희귀도', 'lié au compte': '계정 귀속',
+  'Bonus quand il est actif': '활성 시 보너스',
+  'Un seul familier actif à la fois. Les familiers ne sortent jamais des coffres.':
+    '펫은 한 번에 하나만 활성화됩니다. 펫은 상자에서 나오지 않습니다.',
+  'en entraînant {sk} · environ {h} h de tâche par familier': '{sk} 훈련 중 · 펫 하나당 작업 약 {h}시간',
+  'journal {d}, palier Maître': '{d} 일지, 마스터 단계',
+  '{src} (niv. {lv}) · {ch} {quoi}': '{src} (Lv {lv}) · {quoi} {ch}',
+  'boss': '보스', 'victoires': '처치',
+  '+{n} % XP en {sk}': '{sk} 경험치 +{n}%', '+{n} % dégâts contre {src}': '{src} 상대 피해 +{n}%',
+  'butin : ': '전리품: ', '{m} ({p} par victoire)': '{m} (처치당 {p})', 'rare : {m} ({p})': '희귀: {m} ({p})',
+  '{n} · niv. {lv}': '{n} · Lv {lv}', ' · niv. {lv}': ' · Lv {lv}', '{n} · +{b}': '{n} · +{b}',
+  'porter : niv. {lv}': '착용: Lv {lv}', 'sans niveau requis': '필요 레벨 없음',
+  '+30 % contre son boss': '해당 보스에게 +30%',
+  '{slot}, garde {g} · porter : niv. {lv}': '{slot}, 방어도 {g} · 착용: Lv {lv}',
+  // ajouts : phrases composées restantes
+  '+{x} % XP · +{v} % vitesse': '경험치 +{x}% · 속도 +{v}%',
+  '+{n} % XP': '경험치 +{n}%', '+{n} % vitesse': '속도 +{n}%', '+{n} % dégâts': '피해 +{n}%',
+  '{sk} · niv. {lv}': '{sk} · Lv {lv}', '{sk} niv. {lv}': '{sk} Lv {lv}', '· niveau {lv}': '· 레벨 {lv}',
+  'butin, à obtenir autrement': '전리품이라 다른 방법으로 구해야 함',
+  'butin : {m} ({p} par boss)': '전리품: {m} (보스당 {p})',
+  'Cette arme demande le niveau {lv} en {sk}.': '이 무기는 {sk} 레벨 {lv}이 필요합니다.',
+  'Objet à fabriquer': '제작할 아이템',
+  'Indique ce que tu as déjà : le plan, les ressources et le temps se recalculent, y compris en amont (des lingots en stock enlèvent le minerai). Ton stock est partagé entre Outils et Fabrication et reste enregistré.':
+    '이미 가진 것을 입력하세요. 앞 단계까지 포함해 계획, 자원, 시간을 다시 계산합니다(주괴를 보유하면 광석이 빠집니다). 보유량은 도구와 제작 탭이 함께 쓰며 저장됩니다.',
+  "Dans le jeu, règle chaque tâche pour s'arrêter « après N objets » (Premium Charter).":
+    '게임에서 작업마다 「N개 후 멈추기」를 설정하세요 (Premium Charter).',
+  '<b>Arrêter après N objets</b> dans le jeu nécessite la Premium Charter.':
+    '게임의 <b>N개 후 멈추기</b>는 Premium Charter가 필요합니다.',
+  "{h} h d'action en continu": '쉬지 않고 행동 {h}시간',
+  '{n} · {h} PV': '{n} · HP {h}', '{n} PV': 'HP {n}',
+  'Massacre': '토벌', '+{n} Massacre': '토벌 +{n}', 'meilleure XP': '최고 경험치',
+  'XP niv. {lv}': 'Lv {lv} 경험치', 'outil auto': '자동 도구',
+  'Objets dans le jeu': '게임 속 아이템', 'Familier': '펫',
+  "Comment l'obtenir": '얻는 방법', 'Utilisation': '용도', 'Lv1 au total': 'Lv1 합계',
+  '1 → 99': '1 → 99',
+  // catégories et emplacements
+  'Récolte': '채집', 'Armure': '방어구', 'Butin': '전리품',
+  'tête': '머리', 'torse': '몸', 'jambes': '다리', 'bouclier': '방패',
+  // unités de durée
+  'j': '일', 'h': '시간', 'min': '분', 's': '초',
+  // pied de page et erreurs
+  'Impossible de charger les données du jeu. Recharge la page.': '게임 데이터를 불러오지 못했습니다. 페이지를 새로 고치세요.',
+  'Calculateur de fan, non officiel. Données du fichier public du jeu (': '비공식 팬 계산기입니다. 데이터 출처: 게임 공개 파일 (',
+  ') relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.':
+    ') · 2026-12-07 확인, 게임 1.0.23 기준. 이름은 게임 클라이언트의 한국어 번역을 따릅니다.',
+  'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
+    '추정치입니다. 일지 보너스와 일부 클랜 보너스는 계산하지 않아 시간이 몇 % 달라질 수 있습니다.',
+  '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
+    '© 2026 ballou60. 이 계산기를 복사, 재게시, 재사용하려면 먼저 제 허락을 받아야 합니다 —',
+  'licence': '라이선스',
+  'Langue · Language': '언어 · Language',
+  // en-tête : partage et fiche
+  'Partager': '공유', 'Copier un lien vers ce calcul': '이 계산의 링크 복사',
+  'Lien copié': '링크 복사됨', 'Copie ce lien :': '이 링크를 복사하세요:', 'Mon perso': '내 캐릭터',
+  // fiche personnage
+  'Mon personnage': '내 캐릭터', 'Outils possédés': '보유 도구', 'Sauvegarde': '백업',
+  "Saisis tes niveaux et tes outils une seule fois : tous les onglets s'en servent. Changer un niveau dans un onglet le met aussi à jour ici.":
+    '레벨과 도구를 한 번만 입력하면 모든 탭이 씁니다. 탭에서 레벨을 바꾸면 여기에도 반영됩니다.',
+  "Ton meilleur outil dans chaque compétence, avec son niveau d'amélioration (Lv1 à Lv5). Les onglets s'en servent à la place de « Meilleur disponible ».":
+    '스킬마다 가장 좋은 도구와 강화 레벨(Lv1~Lv5). 탭에서는 「쓸 수 있는 최고 도구」 대신 이것을 씁니다.',
+  "Tes données ne quittent pas ce navigateur. Pour les garder, ou les passer sur un autre appareil ou dans l'application Windows, enregistre-les dans un fichier puis charge-le de l'autre côté.":
+    '데이터는 이 브라우저 밖으로 나가지 않습니다. 보관하거나 다른 기기 또는 Windows 앱으로 옮기려면 파일로 저장한 뒤 그쪽에서 불러오세요.',
+  'Enregistrer mes données': '내 데이터 저장', 'Charger une sauvegarde': '백업 불러오기',
+  'Sauvegarde enregistrée.': '백업을 저장했습니다.',
+  "Ce fichier n'est pas une sauvegarde du calculateur.": '이 파일은 계산기 백업이 아닙니다.',
+  'Remplacer tous tes réglages actuels par cette sauvegarde ?': '현재 설정을 모두 이 백업으로 바꿀까요?',
+  'La sauvegarde n’a pas pu être chargée ici.': '여기서는 백업을 불러올 수 없었습니다.',
+  'Le mien : {n} · +{p} %': '내 것: {n} · +{p}%',
+  // combat : affûtage et comparaison
+  'Affûtage': '연마', 'Comparer': '비교', 'Comparer avec une autre arme': '다른 무기와 비교',
+  'Autre arme': '다른 무기', 'Avec {n}': '{n} 사용 시',
+  // festin (événement)
+  'Bréchets': '소원뼈', "J'en ai déjà": '이미 보유', 'Par jour': '하루', 'Heures de tâches': '작업 시간',
+  'Dont heures en Bande de dindons': '그중 칠면조 무리 시간',
+  'Les tâches hors ligne comptent aussi. Mets 24 si ton perso tourne en continu.': '오프라인 작업도 셉니다. 캐릭터가 쉬지 않고 돌아가면 24를 넣으세요.',
+  'Paliers du Festin de clan': '클랜 만찬 단계', 'Niveau total': '총 레벨',
+  'Je veux acheter': '구매할 것', '{n} en plus': '추가 {n}', 'Titre « {n} »': '칭호 「{n}」',
+  '1 par compte': '계정당 1개', 'illimité': '제한 없음', 'Niveau total {n}+': '총 레벨 {n}+',
+  'pas avant la fin': '종료 전엔 불가', 'maintenant': '지금',
+  '{c} à la fin de la chasse': '사냥 종료 시 {c}', '{n} par jour · {d} de chasse restante': '하루 {n} · 사냥 {d} 남음',
+  'Fin de la chasse': '사냥 종료', 'Fermeture de la boutique': '상점 마감', 'Gagnés d’ici la fin': '종료까지 획득',
+  'Festin de clan': '클랜 만찬', 'Panier': '장바구니', 'Reste': '남는 양',
+  'Le festin commence le {d}.': '만찬은 {d}에 시작합니다.',
+  'La chasse est finie. La boutique reste ouverte.': '사냥은 끝났습니다. 상점은 계속 열려 있습니다.',
+  'Il manque {n} {c} pour ton panier.': '장바구니에 {c} {n}개가 부족합니다.',
+  'Une heure par jour en Bande de dindons au lieu d’une tâche rapporte {n} de plus.': '하루 한 시간을 작업 대신 칠면조 무리에 쓰면 {n} 더 얻습니다.',
+  'Panier payé le {d}.': '{d}에 장바구니 구매 가능.', 'Panier payé avec les paliers de clan.': '클랜 단계 보상으로 장바구니 구매 가능.',
+  '{n} demande un niveau total de {lv}.': '{n}은(는) 총 레벨 {lv}이 필요합니다.',
+  'Boutique du festin': '만찬 상점', 'Article': '상품', 'Limite': '제한', 'Requis': '조건', 'Dispo le': '구매 가능일',
+  'À la fermeture de la boutique, chaque lot de {p} {c} restants devient 1 {x} : ici, {n} de plus.':
+    '상점이 닫히면 남은 {c} {p}개마다 {x} 1개로 바뀝니다. 이 경우 {n} 더.',
+  '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
+    '{pet}: 칠면조 무리 약 {h}시간에 1마리. 내 시간으로는 종료까지 얻을 확률 {p}.',
+  '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: 총 레벨 {lv}부터 칠면조 무리에서 나오는 희귀 펫.',
+  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
+    '어떤 작업이든 시간당 {c} {a}, 칠면조 무리에서는 시간당 {b} (전투당 칠면조 {s}마리). 클랜 만찬 단계마다 칠면조를 {m}마리 이상 사냥한 클랜원에게 {c} {w}개를 줍니다. 언제 달성될지 알 수 없어 합계에만 넣습니다.',
+  'Aucun événement en cours.': '진행 중인 이벤트가 없습니다.',
+  // farm
+  'Ressource': '자원', 'Une quantité': '수량 기준', 'Jouer un certain temps': '시간 기준',
+  'Quantité voulue': '원하는 수량', 'Heures': '시간', 'Minutes': '분',
+  "Déduire ce que j'ai en stock": '보유량 빼기',
+  'XP gagnée': '얻은 경험치', 'XP/h moyenne': '평균 경험치/시', 'En {d}': '{d} 동안', 'Déjà en stock': '이미 보유',
+  '{n} se débloque au niveau {lv} : le calcul part de ce niveau.': '{n}은(는) 레벨 {lv}에 해금됩니다. 그 레벨부터 계산합니다.',
+  "{q} déjà en stock, déduits de l'objectif.": '이미 보유한 {q}개를 목표에서 뺐습니다.',
+  'Il te faut': '필요한 양', 'Manque': '부족', 'Niveau par niveau': '레벨별',
+  'À la fin : niveau {lv}, encore {x} XP avant le suivant.': '끝나면 레벨 {lv}, 다음 레벨까지 경험치 {x} 남음.',
+  'Seules les actions terminées sont comptées.': '끝난 행동만 셉니다.',
+  "Affûtage : +{b} % de bonus d'arme ou +{g} % de garde par niveau, jusqu'à +{m}.":
+    '연마: 레벨마다 무기 보너스 +{b}% 또는 방어도 +{g}%, 최대 +{m}.',
+  // textes encore en dur
+  'Farm': '파밍', "Festin d'hiver": '겨울 만찬', 'Rechercher…': '검색…', 'Cibles': '대상',
+  'Plan à copier': '복사할 계획', 'Toutes': '전체', 'XP totale': '누적 경험치', 'Rythme': '속도',
+  'Cumul depuis 1': '1부터 누적', 'pendant {n} actions': '(행동 {n}회 동안)',
+  'amélioration de {n} (écran Outils)': '{n} 강화 (도구 화면)',
+  'Bûche de chêne x1 234\nMinerai de fer : 850\n120 Barre de bronze': '참나무 원목 x1,234\n철 광석: 850\n120 청동 주괴',
+  // en-têtes de colonnes laissés tels quels en anglais
+  'XP': '경험치', 'XP/h': '경험치/시',
+};
+/* Table de la langue affichée : vide en français, l'anglais sous le coréen pour combler un oubli. */
+const TR = LANG === 'fr' ? {} : LANG === 'ko' ? { ...DICT, ...KO } : DICT;
+const t = s => Object.hasOwn(TR, s) ? TR[s] : s;
 // Phrase à trous : t2('{n} étapes', { n: 3 })
 const t2 = (s, vals) => t(s).replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? '');
 
-const LOC = LANG === 'fr' ? 'fr-FR' : 'en-GB';
+const LOC = { fr: 'fr-FR', en: 'en-GB', ko: 'ko-KR' }[LANG];
 const nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 2 });
@@ -970,10 +1264,11 @@ function dur(s) {
   if (!isFinite(s)) return '∞';
   s = Math.round(s);
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  if (d) return `${d} ${U.j} ${h} ${U.h}`;
-  if (h) return `${h} ${U.h} ${String(m).padStart(2, '0')}`;
-  if (m) return `${m} ${U.min} ${String(s % 60).padStart(2, '0')}`;
-  return `${s} ${U.s}`;
+  const _ = LANG === 'ko' ? '' : ' '; // 3일 4시간, collé comme en coréen
+  if (d) return `${d}${_}${U.j} ${h}${_}${U.h}`;
+  if (h) return `${h}${_}${U.h} ${String(m).padStart(2, '0')}`;
+  if (m) return `${m}${_}${U.min} ${String(s % 60).padStart(2, '0')}`;
+  return `${s}${_}${U.s}`;
 }
 /* Un lien partagé (#combat?d=…) prête ses réglages à l'onglet sans toucher aux tiens :
    ils restent en mémoire tant que tu ne modifies rien, et deviennent les tiens à la première retouche. */
@@ -998,9 +1293,17 @@ const CAP = D.meta.level_cap;
 /* Les clés de D.fr.* sont déjà les termes anglais du jeu : en anglais, on les rend tels quels,
    avec juste la casse d'affichage pour les identifiants. */
 const CAP1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const T = n => LANG === 'fr' ? (D.fr.names[n] || n) : n;
-const SK = id => LANG === 'fr' ? (D.fr.skill[id] || id) : CAP1(id);
-const DMG = x => LANG === 'fr' ? ((x && D.fr.dmg[x]) || x || '') : (x || '');
+/* Noms du jeu dans la langue affichée : D.fr ou D.ko, rien en anglais. */
+const NOMS = D[LANG] && LANG !== 'en' ? D[LANG] : null;
+const T = n => NOMS ? (NOMS.names[n] || n) : n;
+const SK = id => NOMS ? (NOMS.skill[id] || CAP1(id)) : CAP1(id);
+const DMG = x => NOMS ? ((x && NOMS.dmg[x]) || x || '') : (x || '');
+// Paliers d'outils (Bronze, Iron…) : le jeu ne les nomme qu'à travers ses objets.
+const PALIERS = {
+  fr: { Bronze: 'Bronze', Iron: 'Fer', Steel: 'Acier', Platinum: 'Platine', Starfall: 'Astrechute', Titanium: 'Titane', Astral: 'Astral', Voidsteel: 'Acier du vide', Orichalcum: 'Orichalque' },
+  ko: { Bronze: '청동', Iron: '철', Steel: '강철', Platinum: '백금', Starfall: '유성', Titanium: '티타늄', Astral: '성진', Voidsteel: '공허강철', Orichalcum: '오리하르콘' },
+}[LANG] || {};
+const PAL = p => PALIERS[p] || p;
 const TASK_SKILLS = Object.keys(D.skills).filter(s => D.skills[s].tasks.length);
 // 1.0.19 : arcs et bâtons s'équipent à n'importe quel niveau.
 const needLv = (n, e) => e.style !== 'melee' && /bow|staff|recurve/i.test(n) ? 0 : e.wield_req;
@@ -1049,7 +1352,7 @@ const potions = D.skills.alchemy.tasks.filter(t => t.eff);
 const potionFits = (eff, skill) => eff.group === 'all' || (D.potSlots[eff.group] || []).includes(skill);
 
 /* ---------- shared bonus block ---------- */
-const hallOpts = '<option value="0">Aucun</option>' + D.hall.map(h => `<option value="${h.xp}">${esc(h.n)} +${h.xp} %</option>`).join('');
+const hallOpts = '<option value="0">Aucun</option>' + D.hall.map(h => `<option value="${h.xp}">${esc(NOMS?.hall?.[h.n] || h.n)} +${h.xp} %</option>`).join('');
 /* Cheminée du festin d'hiver : bonus d'XP pour tous qui monte avec les dons (paliers 2/5/10/15/20 %) et
    redescend avec le temps. Le champ n'apparaît que pendant la chasse ; hors événement il compte pour 0. */
 const HEARTH = [2, 5, 10, 15, 20];
@@ -1077,7 +1380,7 @@ const valueProp = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, '
 function enhance(sel) {
   const wrap = document.createElement('div'); wrap.className = 'cb';
   const inp = document.createElement('input');
-  Object.assign(inp, { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Rechercher…' });
+  Object.assign(inp, { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: t('Rechercher…') });
   inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false');
   if (sel.getAttribute('aria-label')) inp.setAttribute('aria-label', sel.getAttribute('aria-label'));
   const list = document.createElement('div'); list.className = 'cb-list'; list.hidden = true; list.setAttribute('role', 'listbox');
@@ -1207,7 +1510,7 @@ function queueHtml(x, tail = []) {
   ].join('\n');
   const hasStock = rows.some(r => (STOCK[r.n] || 0) > 0);
   let i = 0;
-  return `<div class="qplan"><div class="qhead"><h3>Plan de file d'attente <span class="c">${t2("{n} tâches restantes", { n: live.filter(r => r.p).length })}</span></h3>
+  return `<div class="qplan"><div class="qhead"><h3>${t('Plan de file d’attente')} <span class="c">${t2("{n} tâches restantes", { n: live.filter(r => r.p).length })}</span></h3>
       <div class="qbtns">${hasStock ? '<button type="button" class="btn clearstk">Vider mon stock</button>' : ''}<button type="button" class="btn copyq">Copier le plan</button></div></div>
     <div class="tbl"><table><thead><tr><th></th><th>Tâche</th><th class="n">Besoin</th><th class="n">En stock</th><th class="n">Arrêter à</th><th class="n">Durée</th><th></th></tr></thead><tbody>
     ${rows.map(r => {
@@ -1451,7 +1754,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     tab.hidden = false;
     tab.textContent = T(E.name);
     const f = $('#f-ev');
-    const nm = s => s.kind === 'tag' ? t2('Titre « {n} »', { n: LANG === 'fr' ? T(s.n) : CAP1(s.n.replace(/_/g, ' ')) }) : T(s.n);
+    const nm = s => s.kind === 'tag' ? t2('Titre « {n} »', { n: NOMS ? T(s.n) : CAP1(s.n.replace(/_/g, ' ')) }) : T(s.n);
     const cur = T(E.cur);
     // la boutique se coche dans les réglages, pour être sauvegardée et partagée avec le reste
     f.insertAdjacentHTML('beforeend', `<div class="grp"><span class="lbl">${esc(t('Je veux acheter'))}</span>
@@ -1655,8 +1958,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
 
   const bases = D.tools.filter(t => t.lv === 1);
   const tiers = [...new Map(bases.map(t => [t.tier, t.ul])).entries()].sort((a, b) => a[1] - b[1]);
-  const TR = t => ({ Bronze: 'Bronze', Iron: 'Fer', Steel: 'Acier', Platinum: 'Platine', Starfall: 'Astrechute', Titanium: 'Titane', Astral: 'Astral', Voidsteel: 'Acier du vide', Orichalcum: 'Orichalque' })[t] || t;
-  $('#mt-tier').innerHTML = tiers.map(([t, ul]) => `<option value="${esc(t)}">${esc(t2("{n} · niv. {lv}", { n: TR(t), lv: ul }))}</option>`).join('');
+  $('#mt-tier').innerHTML = tiers.map(([t, ul]) => `<option value="${esc(t)}">${esc(t2("{n} · niv. {lv}", { n: PAL(t), lv: ul }))}</option>`).join('');
   const svm = store.get('mat', {});
   if (svm['mt-tier'] && tiers.some(([t]) => t === svm['mt-tier'])) $('#mt-tier').value = svm['mt-tier'];
   if (svm['mt-tlv']) $('#mt-tlv').value = svm['mt-tlv'];
@@ -1775,7 +2077,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     for (const tier of tiers) {
       const lv = list.filter(t => t.tier === tier).sort((a, b) => a.lv - b.lv);
       let copies = 1;
-      body += `<tr><td colspan="4" style="padding-top:16px;border-bottom-color:var(--line2)"><span class="nm">${esc(tier)}</span> <span style="color:var(--faint)">${t2("· niveau {lv}", { lv: lv[0].ul })}</span></td></tr>`;
+      body += `<tr><td colspan="4" style="padding-top:16px;border-bottom-color:var(--line2)"><span class="nm">${esc(PAL(tier))}</span> <span style="color:var(--faint)">${t2("· niveau {lv}", { lv: lv[0].ul })}</span></td></tr>`;
       body += lv.map(t => { const c = copies; if (t.mc) copies += t.mc; return `<tr><td>${esc(T(t.n))}${t.gate ? `<span class="sub">${esc(t2("consomme aussi {n}", { n: T(t.gate) }))}</span>` : ''}</td><td class="n">+${N2(t.sp)} %</td><td class="n">${t.mc ? N0(t.mc) : '—'}</td><td class="n">${N0(c)}</td></tr>`; }).join('');
     }
     $('#r-tool').innerHTML = calc + `
@@ -1836,10 +2138,14 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   const items = new Set([...Object.keys(prod), ...Object.keys(D.food), ...Object.keys(D.worth), ...Object.keys(D.eq), ...D.tools.map(t => t.n)]);
   for (const p of Object.values(prod)) for (const n of Object.keys(p.t.in || {})) items.add(n);
   for (const m of [...D.monsters, ...D.bosses]) for (const [n] of m.loot || []) items.add(n);
-  const ITEMS = [...items].sort((a, b) => T(a).localeCompare(T(b), 'fr'));
-  const key = s => norm(s).replace(/[^a-z0-9]+/g, '');
+  const ITEMS = [...items].sort((a, b) => T(a).localeCompare(T(b), LOC));
+  // \p{L} garde le hangul (décomposé par norm) ; un texte copié du jeu est reconnu quelle que soit la langue affichée.
+  const key = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, '');
   const byNorm = new Map();
-  for (const n of ITEMS) { byNorm.set(key(n), n); byNorm.set(key(T(n)), n); }
+  for (const n of ITEMS) {
+    byNorm.set(key(n), n);
+    for (const l of ['fr', 'ko']) { const v = D[l]?.names[n]; if (v) byNorm.set(key(v), n); }
+  }
   const match = s => byNorm.get(key(String(s || '')));
   const itemOpts = sel => '<option value="">— ignorer —</option>' + ITEMS.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(T(n))}</option>`).join('');
 
@@ -1921,7 +2227,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
 
   function renderCur() {
     const box = $('#inv-cur');
-    const rows = Object.entries(STOCK).sort((a, b) => T(a[0]).localeCompare(T(b[0]), 'fr'));
+    const rows = Object.entries(STOCK).sort((a, b) => T(a[0]).localeCompare(T(b[0]), LOC));
     if (!rows.length) { box.innerHTML = '<h3>Mon stock actuel</h3><p class="note">Vide pour l\'instant.</p>'; return; }
     box.innerHTML = `<h3>${t2("Mon stock actuel · {n} objets", { n: N0(rows.length) })}</h3>
       <div class="tbl inv-tbl"><table><tbody>${rows.map(([n, q]) => `<tr data-n="${esc(n)}"><td><span class="nm">${esc(T(n))}</span></td><td class="n"><input class="q" type="number" min="0" value="${q}" aria-label="Stock de ${esc(T(n))}"></td></tr>`).join('')}</tbody></table></div>
@@ -2094,13 +2400,13 @@ $('#share').onclick = () => {
   $('#ob-skill').innerHTML = '<option value="">Toutes</option>' + skillOpts(Object.keys(D.skills));
   const CAT = { gather: t('Récolte'), craft: t('Fabrication'), weapon: t('Arme'), armor: t('Armure'), tool: t('Outil'), loot: t('Butin') };
   const SLOT = { head: t('tête'), body: t('torse'), legs: t('jambes'), shield: t('bouclier') };
-  const RAR = r => (LANG === 'fr' ? (D.fr.rarity && D.fr.rarity[r]) : r) || r || '';
+  const RAR = r => (NOMS ? (NOMS.rarity && NOMS.rarity[r]) : r) || r || '';
   const frac = p => p > 0 ? '1/' + N0(1 / p) : '';
   const ITEMS = new Map();
   const add = (n, o) => { if (!ITEMS.has(n)) ITEMS.set(n, { n, use: [], ...o }); return ITEMS.get(n); };
   for (const [sk, s] of Object.entries(D.skills)) for (const t of s.tasks) {
     const it = add(t.n, { lv: t.l, cat: t.in ? 'craft' : 'gather', sk, how: `${t2("{sk} niv. {lv}", { sk: SK(sk), lv: t.l })}${t.in ? ' · ' + Object.entries(t.in).map(([i, q]) => `${q} ${T(i)}`).join(' + ') : ''}${t.site ? ' · ' + T(t.site) : ''}` });
-    if (t.eff) it.use.push([t.eff.xp_pct ? t2("+{n} % XP", { n: t.eff.xp_pct }) : '', t.eff.speed_pct ? t2("+{n} % vitesse", { n: t.eff.speed_pct }) : '', t.eff.dmg_pct ? t2("+{n} % dégâts", { n: t.eff.dmg_pct }) : ''].filter(Boolean).join(', ') + ` pendant ${N0(t.eff.actions)} actions`);
+    if (t.eff) it.use.push([t.eff.xp_pct ? t2("+{n} % XP", { n: t.eff.xp_pct }) : '', t.eff.speed_pct ? t2("+{n} % vitesse", { n: t.eff.speed_pct }) : '', t.eff.dmg_pct ? t2("+{n} % dégâts", { n: t.eff.dmg_pct }) : ''].filter(Boolean).join(', ') + ' ' + t2('pendant {n} actions', { n: N0(t.eff.actions) }));
   }
   for (const [n, h] of Object.entries(D.food)) add(n, { lv: 1, cat: 'craft', how: '' }).use.push(t2('soigne {n} PV', { n: N0(h) }));
   for (const [n, e] of Object.entries(D.eq)) {
@@ -2114,7 +2420,7 @@ $('#share').onclick = () => {
       : t2("{slot}, garde {g} · porter : niv. {lv}", { slot: SLOT[e.slot] || e.slot, g: e.guard, lv: e.wield_req }));
   }
   for (const t of D.tools) {
-    const it = add(t.n, { lv: t.ul, how: t.lv > 1 ? `amélioration de ${T(t.base)} (écran Outils)` : '' });
+    const it = add(t.n, { lv: t.ul, how: t.lv > 1 ? t2('amélioration de {n} (écran Outils)', { n: T(t.base) }) : '' });
     Object.assign(it, { cat: 'tool', up: t.lv > 1, sk: t.sk });
     it.use.push(t2("+{p} % vitesse en {sk} · dès le niv. {lv}", { p: N2(t.sp), sk: SK(t.sk), lv: t.ul }));
   }
@@ -2128,7 +2434,7 @@ $('#share').onclick = () => {
   const ALL = [...ITEMS.values()].sort((a, b) => a.lv - b.lv || CAT[a.cat].localeCompare(CAT[b.cat]) || T(a.n).localeCompare(T(b.n), LOC));
 
   const petHow = p => p.how === 'skill' ? t2('en entraînant {sk} · environ {h} h de tâche par familier', { sk: SK(p.sk), h: N0(p.ref / p.c / 3600) })
-    : p.how === 'diary' ? t2('journal {d}, palier Maître', { d: LANG === 'fr' ? ((D.fr.diary && D.fr.diary[p.diary]) || p.diary) : CAP1(p.diary) })
+    : p.how === 'diary' ? t2('journal {d}, palier Maître', { d: NOMS ? ((NOMS.diary && NOMS.diary[p.diary]) || CAP1(p.diary)) : CAP1(p.diary) })
     : t2('{src} (niv. {lv}) · {ch} {quoi}', { src: T(p.src), lv: p.req, ch: frac(p.ch), quoi: p.how === 'boss' ? t('boss') : t('victoires') });
   const petBonus = p => p.how === 'skill' ? t2('+{n} % XP en {sk}', { n: D.pets.skill.xp_pct, sk: SK(p.sk) })
     : p.how === 'boss' ? t2('+{n} % dégâts contre {src}', { n: D.pets.boss.dmg_pct, src: T(p.src) }) : '—';
@@ -2191,20 +2497,23 @@ show();
    dans DICT, donc un nom d'objet ou un nombre n'est jamais modifié par erreur. */
 function i18n(racine) {
   if (LANG === 'fr') return;
-  const marche = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
   const aTraduire = [];
-  for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+  const voir = n => {
     const brut = n.nodeValue, net = brut.trim();
-    if (!net || !(net in DICT)) continue;
-    aTraduire.push([n, brut.replace(net, DICT[net])]);
+    if (net && Object.hasOwn(TR, net)) aTraduire.push([n, brut.replace(net, () => TR[net])]);
+  };
+  if (racine.nodeType === 3) voir(racine);
+  else {
+    const marche = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    for (let n = marche.nextNode(); n; n = marche.nextNode()) voir(n);
   }
   for (const [n, v] of aTraduire) n.nodeValue = v;
+  if (racine.nodeType !== 1) return;
 
-  const elems = racine.nodeType === 1 ? [racine, ...racine.querySelectorAll('*')] : [...racine.querySelectorAll('*')];
-  for (const el of elems)
+  for (const el of [racine, ...racine.querySelectorAll('*')])
     for (const a of ['placeholder', 'aria-label', 'title']) {
-      const v = el.getAttribute?.(a);
-      if (v && v.trim() in DICT) el.setAttribute(a, DICT[v.trim()]);
+      const v = el.getAttribute(a)?.trim();
+      if (v && Object.hasOwn(TR, v)) el.setAttribute(a, TR[v]);
     }
 }
 i18n(document.body);

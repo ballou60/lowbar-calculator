@@ -7,7 +7,7 @@
 Calculateur non officiel pour **Lowbar Legends**. Rien à installer, rien à créer :
 tu ouvres le lien et tu t'en sers.
 
-**En français et en anglais.** Clique sur le drapeau en haut de la page pour changer de langue ;
+**En français, en anglais et en coréen.** Clique sur un drapeau en haut de la page pour changer de langue ;
 ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
 
 ## Ce qu'il calcule
@@ -34,7 +34,7 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
 - **Objets** — tous les objets du jeu par niveau, avec les familiers et leur bonus.
 - **Inventaire** — colle la liste de ton sac (ou dépose un fichier `.txt`) et ton stock se
   remplit tout seul : les quantités du jeu sont reconnues telles quelles (`x1 234`, `: 850`,
-  `12,5k`), et les noms français comme anglais.
+  `12,5k`), et les noms français, anglais ou coréens.
 
 ## Mon perso
 

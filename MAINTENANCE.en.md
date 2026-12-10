@@ -10,7 +10,8 @@ Everything needed to keep the project running. Players don't need this page — 
 | File | Role |
 |---|---|
 | `index.html` | The whole page: HTML, CSS and JavaScript in a single file. The formulas live in the `<script id="calc">` block (`makeCalc`), with no DOM. |
-| `data.json` | Game data, taken from `https://lowbar.westgames.no/gamedata` and the French client's names. |
+| `data.json` | Game data, taken from `https://lowbar.westgames.no/gamedata` and the client's French and Korean names (`fr`, `ko`). |
+| `tools/noms-coreens.mjs` | Fills `ko` in `data.json` from `fr` and the client's translations. |
 | `tools/verifier-data.mjs` | Cross-checks `data.json` against the game's public data file. |
 | `tools/calculs.test.mjs` | Formula tests: pulls the `calc` block out of `index.html` and runs it under Node. |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Installable, offline site. Rebuild the icons with `tools/icones-web.ps1`. |
@@ -101,6 +102,11 @@ reported, not counted as errors. Those five can't be checked against any public 
 1. Ask Claude to regenerate `data.json` from `https://lowbar.westgames.no/gamedata` and the
    client's `resources/data/locales/french.json`. Keep the `hone` key (honing: `max`,
    `bonus`, `guard`), taken from `enchanting_upgrades`: the check verifies it.
+   Then regenerate the Korean names (`ko` key, from `koreana.json`):
+   `node tools/noms-coreens.mjs data.json "<game folder>/resources/data/locales"`.
+   The script stops without writing anything if a French name has no match in the client.
+   The footer's date and game version appear three times in `index.html`: the HTML, then the
+   same sentence as a key of `DICT` (English) and of `KO` (Korean).
 2. Re-run the check from step 2.
 3. `git add data.json && git commit -m "Game data <version>" && git push`
    → the site republishes itself.
@@ -114,8 +120,8 @@ Two routes, in the *Inventory* panel:
 `makeCalc`) reads three
 shapes per line: `name <separator> quantity`, `quantity name`, and a bare name meaning 1.
 `qteDe()` accepts the game's thousands separators (`1 234`, `1,234`, `1.234`) and its short
-forms (`12.5k`, `3M`). Names are matched through `byNorm`, which holds the English keys **and**
-the French names, normalised without accents or punctuation; an unrecognised line is kept with
+forms (`12.5k`, `3M`). Names are matched through `byNorm`, which holds the English keys, the
+French names **and** the Korean names, normalised without accents or punctuation; an unrecognised line is kept with
 a dropdown to fix by hand. Duplicates are summed.
 
 **From screenshots** (`#inv-ai`) — sends the images to Claude, which only works on claude.ai.

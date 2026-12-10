@@ -140,6 +140,13 @@ test('inventaire : lecture d’un texte collé', () => {
   assert.equal(r.filter(x => !x.n).length, 1);
 });
 
+test('inventaire : un texte copié du jeu en coréen est lu', () => {
+  const match = s => ({ '참나무 원목': 'Oak log', '철광석': 'Iron ore' })[s];
+  const r = C.parseTexte('참나무 원목 x1,234\n철광석: 850', match);
+  assert.equal(r.find(x => x.n === 'Oak log').q, 1234);
+  assert.equal(r.find(x => x.n === 'Iron ore').q, 850);
+});
+
 test('liens partageables : aller-retour sans perte, accents compris', () => {
   const o = { 'cb-lvl': '70', nom: 'Épée en acier', l: [{ n: 'Bronze axe', lv: 5 }] };
   const s = C.b64u.enc(o);
