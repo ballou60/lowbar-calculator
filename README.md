@@ -65,7 +65,7 @@ d'installation dans la barre d'adresse).
 
 ## Version des données
 
-À jour pour le jeu **1.0.23** (relevé du 07/12/2026). Les valeurs viennent du fichier public
+À jour pour le jeu **1.0.24** (relevé du 14/12/2026). Les valeurs viennent du fichier public
 du jeu. Un contrôle quotidien signale dès que ce fichier change, et les corrections partent
 en ligne dans la foulée.
 

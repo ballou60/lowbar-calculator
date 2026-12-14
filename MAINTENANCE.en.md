@@ -59,7 +59,7 @@ To republish without changing anything: **Actions** tab → *Publier sur GitHub 
 
 ## Updating after a game patch
 
-`data.json` reflects the game as of 2026-12-07 (game 1.0.23, public `gamedata` file 0.2-data).
+`data.json` reflects the game as of 2026-12-14 (game 1.0.24, public `gamedata` file 0.2-data).
 
 Careful: the public file's version (`0.2-data`) is a balance version, not the client's. The
 game can go from 1.0.19 to 1.0.21 without that file changing by a single byte — which is

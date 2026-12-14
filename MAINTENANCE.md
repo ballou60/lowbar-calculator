@@ -59,7 +59,7 @@ Pour republier sans rien modifier : onglet **Actions** → *Publier sur GitHub P
 
 ## Mettre à jour après un patch du jeu
 
-`data.json` reflète le jeu au 07/12/2026 (jeu 1.0.23, fichier public `gamedata` 0.2-data).
+`data.json` reflète le jeu au 14/12/2026 (jeu 1.0.24, fichier public `gamedata` 0.2-data).
 
 Attention : la version du fichier public (`0.2-data`) est une version de balance, pas celle
 du client. Le jeu peut passer de 1.0.19 à 1.0.21 sans que le fichier bouge d'un octet — c'est

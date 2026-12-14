@@ -61,7 +61,7 @@ can install it like an app (“Add to Home screen”, or the install icon in the
 
 ## Game version
 
-Up to date for game **1.0.23** (checked 2026-12-07). The values come from the game's public
+Up to date for game **1.0.24** (checked 2026-12-14). The values come from the game's public
 data file. A daily check flags any change to that file, and fixes go live straight after.
 
 ## Windows app

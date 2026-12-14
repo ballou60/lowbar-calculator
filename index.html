@@ -489,7 +489,7 @@ Minerai de fer : 850
 </section>
 
 <footer>
-  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.</span>
+  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.</span>
   <span>Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.</span>
   <span>© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable — <a href="https://github.com/ballou60/lowbar-calculator/blob/main/LICENSE.md" target="_blank" rel="noopener">licence</a>.</span>
 </footer>
@@ -908,8 +908,8 @@ const DICT = {
   // pied de page et erreurs
   'Impossible de charger les données du jeu. Recharge la page.': 'Could not load the game data. Reload the page.',
   'Calculateur de fan, non officiel. Données du fichier public du jeu (': 'Unofficial fan calculator. Data from the game’s public file (',
-  ') relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.':
-    ') checked on 2026-12-07, up to date for game 1.0.23.',
+  ') relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.':
+    ') checked on 2026-12-14, up to date for game 1.0.24.',
   'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
     'Estimates: diary bonuses and some clan bonuses are not counted and can shift the times by a few %.',
   '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
@@ -959,8 +959,8 @@ const DICT = {
   '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
     '{pet}: about 1 per {h} h of Turkey Flock. With your hours, {p} chance of getting one by the end.',
   '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: a rare Turkey Flock pet from total level {lv}.',
-  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
-    '{a} {c}/h from any task, {b}/h from Turkey Flocks ({s} Turkeys a fight). Each Clan Feast tier gives {w} {c} to members who hunted at least {m} Turkeys; when it lands is unknown, so it only counts in the total.',
+  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
+    '{a} {c}/h from any task, {b}/h from Turkey Flocks ({s} Turkeys a fight). Each Clan Feast tier gives {w} {c} to members who hunted at least {m} Turkeys, even for tiers reached before that; when it lands is unknown, so it only counts in the total.',
   'Aucun événement en cours.': 'No event running.',
   // farm
   'Ressource': 'Resource', 'Une quantité': 'A quantity', 'Jouer un certain temps': 'Play for a set time',
@@ -1171,8 +1171,8 @@ const KO = {
   // pied de page et erreurs
   'Impossible de charger les données du jeu. Recharge la page.': '게임 데이터를 불러오지 못했습니다. 페이지를 새로 고치세요.',
   'Calculateur de fan, non officiel. Données du fichier public du jeu (': '비공식 팬 계산기입니다. 데이터 출처: 게임 공개 파일 (',
-  ') relevées le 07/12/2026, à jour pour le jeu 1.0.23, noms tirés de la traduction française du client.':
-    ') · 2026-12-07 확인, 게임 1.0.23 기준. 이름은 게임 클라이언트의 한국어 번역을 따릅니다.',
+  ') relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.':
+    ') · 2026-12-14 확인, 게임 1.0.24 기준. 이름은 게임 클라이언트의 한국어 번역을 따릅니다.',
   'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
     '추정치입니다. 일지 보너스와 일부 클랜 보너스는 계산하지 않아 시간이 몇 % 달라질 수 있습니다.',
   '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
@@ -1222,8 +1222,8 @@ const KO = {
   '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
     '{pet}: 칠면조 무리 약 {h}시간에 1마리. 내 시간으로는 종료까지 얻을 확률 {p}.',
   '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: 총 레벨 {lv}부터 칠면조 무리에서 나오는 희귀 펫.',
-  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
-    '어떤 작업이든 시간당 {c} {a}, 칠면조 무리에서는 시간당 {b} (전투당 칠면조 {s}마리). 클랜 만찬 단계마다 칠면조를 {m}마리 이상 사냥한 클랜원에게 {c} {w}개를 줍니다. 언제 달성될지 알 수 없어 합계에만 넣습니다.',
+  '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
+    '어떤 작업이든 시간당 {c} {a}, 칠면조 무리에서는 시간당 {b} (전투당 칠면조 {s}마리). 클랜 만찬 단계마다 칠면조를 {m}마리 이상 사냥한 클랜원에게 {c} {w}개를 줍니다. 그 전에 달성된 단계도 포함됩니다. 언제 달성될지 알 수 없어 합계에만 넣습니다.',
   'Aucun événement en cours.': '진행 중인 이벤트가 없습니다.',
   // farm
   'Ressource': '자원', 'Une quantité': '수량 기준', 'Jouer un certain temps': '시간 기준',
@@ -1802,7 +1802,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
         <p class="note">${esc(lvTot >= E.pet.minTotal
           ? t2('{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.', { pet: T(E.pet.n), h: N0(petH), p: pct(r.petP) })
           : t2('{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.', { pet: T(E.pet.n), lv: E.pet.minTotal }))}</p>
-        <p class="note">${esc(t2('{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons ; on ne sait pas quand il tombe, il ne compte donc que dans le total.',
+        <p class="note">${esc(t2('{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.',
           { a: E.rates.task, b: E.rates.flock, c: cur, s: E.flock.size, w: N0(E.clan.tiers[0].wb), m: N0(E.clan.minTurkeys) }))}</p>`;
     }
     f.addEventListener('input', () => { save(); run(); });
