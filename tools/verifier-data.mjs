@@ -110,6 +110,11 @@ bloc('hall de clan', () => {
 bloc('familiers', () => {
   verifier('pets.skill', R.pets.effects.skill.xp_pct, L.pets.skill?.xp_pct);
   verifier('pets.boss', R.pets.effects.boss.dmg_pct, L.pets.boss?.dmg_pct);
+  verifier('pets.all', R.pets.effects.all?.xp_pct ?? null, L.pets.all?.xp_pct ?? null);
+  // Familiers « boost all » (journaux, Wattle depuis 1.0.25) : +XP dans toutes les compétences.
+  const rAll = R.cosmetics.catalog.filter(c => c.kind === 'pet' && c.boost === 'all').map(c => c.name).sort();
+  const lAll = [...L.petList.filter(p => p.all).map(p => p.n), ...(L.event?.pet?.all ? [L.event.pet.n] : [])].sort();
+  verifier('pets.all/liste', rAll, lAll);
 });
 
 bloc('affutage', () => {

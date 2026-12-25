@@ -392,6 +392,7 @@ Minerai de fer : 850
     <div class="grp"><span class="lbl">Consommables</span>
       <label class="fld">Potion<select id="cb-pot"></select></label>
       <label class="fld">Nourriture<select id="cb-food"></select></label>
+      <label class="fld">Familier<select id="cb-pet"></select></label>
     </div>
     <div class="grp"><span class="lbl">Clan</span>
       <div class="two">
@@ -489,7 +490,7 @@ Minerai de fer : 850
 </section>
 
 <footer>
-  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.</span>
+  <span>Calculateur de fan, non officiel. Données du fichier public du jeu (<span id="ver">gamedata</span>) relevées le 26/12/2026, à jour pour le jeu 1.0.25, noms tirés de la traduction française du client.</span>
   <span>Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.</span>
   <span>© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable — <a href="https://github.com/ballou60/lowbar-calculator/blob/main/LICENSE.md" target="_blank" rel="noopener">licence</a>.</span>
 </footer>
@@ -773,7 +774,7 @@ const DICT = {
   'Meilleure à chaque niveau': 'Best at every level', 'Mes bonus': 'My bonuses',
   'Outil': 'Tool', 'Meilleur disponible (auto)': 'Best available (auto)', 'Aucun': 'None', 'Aucune': 'None',
   'Potion': 'Potion', 'Homestead, vitesse (%)': 'Homestead, speed (%)', 'Hall de clan': 'Clan hall', 'Cheminée du festin': 'Feast hearth',
-  'Escouade': 'Squad', 'Familier de la compétence (+{n} % XP)': 'Skill pet (+{n}% XP)',
+  'Escouade': 'Squad', 'Familier actif : de la compétence, d’un journal ou Wattle (+{n} % XP)': 'Active pet: this skill’s, a diary pet or Wattle (+{n}% XP)',
   'Vitesse de fabrication': 'Crafting speed', 'Bonus de vitesse moyen (%)': 'Average speed bonus (%)',
   'Pour estimer la durée des étapes de craft en amont.': 'Used to estimate how long the upstream crafting steps take.',
   'Ton niveau': 'Your level', 'Voir aussi les tâches verrouillées': 'Show locked tasks too',
@@ -873,7 +874,7 @@ const DICT = {
   'journal {d}, palier Maître': '{d} diary, Master tier',
   '{src} (niv. {lv}) · {ch} {quoi}': '{src} (lv. {lv}) · {ch} {quoi}',
   'boss': 'bosses', 'victoires': 'kills',
-  '+{n} % XP en {sk}': '+{n}% XP in {sk}', '+{n} % dégâts contre {src}': '+{n}% damage against {src}',
+  '+{n} % XP en {sk}': '+{n}% XP in {sk}', '+{n} % XP dans toutes les compétences': '+{n}% XP in every skill', '+{n} % dégâts contre {src}': '+{n}% damage against {src}',
   'butin : ': 'drops: ', '{m} ({p} par victoire)': '{m} ({p} per kill)', 'rare : {m} ({p})': 'rare: {m} ({p})',
   '{n} · niv. {lv}': '{n} · lv. {lv}', ' · niv. {lv}': ' · lv. {lv}', '{n} · +{b}': '{n} · +{b}',
   'porter : niv. {lv}': 'wield: lv. {lv}', 'sans niveau requis': 'no level required',
@@ -895,6 +896,7 @@ const DICT = {
     '<b>Stop after N items</b> in game needs the Premium Charter.',
   "{h} h d'action en continu": '{h} h of non-stop action',
   '{n} · {h} PV': '{n} · {h} HP', '{n} PV': '{n} HP',
+  'Familier du style (+{n} % XP)': 'Style pet (+{n}% XP)', 'Familier de Massacre (+{n} % XP de Massacre)': 'Slaying pet (+{n}% Slaying XP)', 'Familier d’un journal ou Wattle (+{n} % XP partout)': 'Diary pet or Wattle (+{n}% XP everywhere)',
   'Massacre': 'Slaying', '+{n} Massacre': '+{n} Slaying', 'meilleure XP': 'best XP',
   'XP niv. {lv}': 'XP at lv. {lv}', 'outil auto': 'auto tool',
   'Objets dans le jeu': 'Items in the game', 'Familier': 'Pet',
@@ -908,8 +910,8 @@ const DICT = {
   // pied de page et erreurs
   'Impossible de charger les données du jeu. Recharge la page.': 'Could not load the game data. Reload the page.',
   'Calculateur de fan, non officiel. Données du fichier public du jeu (': 'Unofficial fan calculator. Data from the game’s public file (',
-  ') relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.':
-    ') checked on 2026-12-14, up to date for game 1.0.24.',
+  ') relevées le 26/12/2026, à jour pour le jeu 1.0.25, noms tirés de la traduction française du client.':
+    ') checked on 2026-12-26, up to date for game 1.0.25.',
   'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
     'Estimates: diary bonuses and some clan bonuses are not counted and can shift the times by a few %.',
   '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
@@ -959,6 +961,7 @@ const DICT = {
   '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
     '{pet}: about 1 per {h} h of Turkey Flock. With your hours, {p} chance of getting one by the end.',
   '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: a rare Turkey Flock pet from total level {lv}.',
+  'Actif, il donne +{n} % d’XP dans toutes les compétences.': 'When active, it gives +{n}% XP in every skill.',
   '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
     '{a} {c}/h from any task, {b}/h from Turkey Flocks ({s} Turkeys a fight). Each Clan Feast tier gives {w} {c} to members who hunted at least {m} Turkeys, even for tiers reached before that; when it lands is unknown, so it only counts in the total.',
   'Aucun événement en cours.': 'No event running.',
@@ -1036,7 +1039,7 @@ const KO = {
   'Meilleure à chaque niveau': '레벨마다 가장 좋은 작업', 'Mes bonus': '내 보너스',
   'Outil': '도구', 'Meilleur disponible (auto)': '쓸 수 있는 최고 도구 (자동)', 'Aucun': '없음', 'Aucune': '없음',
   'Potion': '물약', 'Homestead, vitesse (%)': '홈스테드, 속도 (%)', 'Hall de clan': '클랜 홀', 'Cheminée du festin': '만찬 화로',
-  'Escouade': '동료', 'Familier de la compétence (+{n} % XP)': '스킬 펫 (경험치 +{n}%)',
+  'Escouade': '동료', 'Familier actif : de la compétence, d’un journal ou Wattle (+{n} % XP)': '활성 펫: 이 스킬의 펫, 일지 펫 또는 Wattle (경험치 +{n}%)',
   'Vitesse de fabrication': '제작 속도', 'Bonus de vitesse moyen (%)': '평균 속도 보너스 (%)',
   'Pour estimer la durée des étapes de craft en amont.': '앞 단계 제작에 걸리는 시간을 추정하는 데 씁니다.',
   'Ton niveau': '내 레벨', 'Voir aussi les tâches verrouillées': '잠긴 작업도 보기',
@@ -1136,7 +1139,7 @@ const KO = {
   'journal {d}, palier Maître': '{d} 일지, 마스터 단계',
   '{src} (niv. {lv}) · {ch} {quoi}': '{src} (Lv {lv}) · {quoi} {ch}',
   'boss': '보스', 'victoires': '처치',
-  '+{n} % XP en {sk}': '{sk} 경험치 +{n}%', '+{n} % dégâts contre {src}': '{src} 상대 피해 +{n}%',
+  '+{n} % XP en {sk}': '{sk} 경험치 +{n}%', '+{n} % XP dans toutes les compétences': '모든 스킬 경험치 +{n}%', '+{n} % dégâts contre {src}': '{src} 상대 피해 +{n}%',
   'butin : ': '전리품: ', '{m} ({p} par victoire)': '{m} (처치당 {p})', 'rare : {m} ({p})': '희귀: {m} ({p})',
   '{n} · niv. {lv}': '{n} · Lv {lv}', ' · niv. {lv}': ' · Lv {lv}', '{n} · +{b}': '{n} · +{b}',
   'porter : niv. {lv}': '착용: Lv {lv}', 'sans niveau requis': '필요 레벨 없음',
@@ -1158,6 +1161,7 @@ const KO = {
     '게임의 <b>N개 후 멈추기</b>는 Premium Charter가 필요합니다.',
   "{h} h d'action en continu": '쉬지 않고 행동 {h}시간',
   '{n} · {h} PV': '{n} · HP {h}', '{n} PV': 'HP {n}',
+  'Familier du style (+{n} % XP)': '전투 스타일 펫 (경험치 +{n}%)', 'Familier de Massacre (+{n} % XP de Massacre)': '토벌 펫 (토벌 경험치 +{n}%)', 'Familier d’un journal ou Wattle (+{n} % XP partout)': '일지 펫 또는 Wattle (모든 경험치 +{n}%)',
   'Massacre': '토벌', '+{n} Massacre': '토벌 +{n}', 'meilleure XP': '최고 경험치',
   'XP niv. {lv}': 'Lv {lv} 경험치', 'outil auto': '자동 도구',
   'Objets dans le jeu': '게임 속 아이템', 'Familier': '펫',
@@ -1171,8 +1175,8 @@ const KO = {
   // pied de page et erreurs
   'Impossible de charger les données du jeu. Recharge la page.': '게임 데이터를 불러오지 못했습니다. 페이지를 새로 고치세요.',
   'Calculateur de fan, non officiel. Données du fichier public du jeu (': '비공식 팬 계산기입니다. 데이터 출처: 게임 공개 파일 (',
-  ') relevées le 14/12/2026, à jour pour le jeu 1.0.24, noms tirés de la traduction française du client.':
-    ') · 2026-12-14 확인, 게임 1.0.24 기준. 이름은 게임 클라이언트의 한국어 번역을 따릅니다.',
+  ') relevées le 26/12/2026, à jour pour le jeu 1.0.25, noms tirés de la traduction française du client.':
+    ') · 2026-12-26 확인, 게임 1.0.25 기준. 이름은 게임 클라이언트의 한국어 번역을 따릅니다.',
   'Estimations : les bonus du journal et certains bonus de clan ne sont pas comptés et peuvent décaler les durées de quelques %.':
     '추정치입니다. 일지 보너스와 일부 클랜 보너스는 계산하지 않아 시간이 몇 % 달라질 수 있습니다.',
   '© 2026 ballou60. Copier, republier ou réutiliser ce calculateur demande mon accord préalable —':
@@ -1222,6 +1226,7 @@ const KO = {
   '{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.':
     '{pet}: 칠면조 무리 약 {h}시간에 1마리. 내 시간으로는 종료까지 얻을 확률 {p}.',
   '{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.': '{pet}: 총 레벨 {lv}부터 칠면조 무리에서 나오는 희귀 펫.',
+  'Actif, il donne +{n} % d’XP dans toutes les compétences.': '활성화하면 모든 스킬 경험치 +{n}%.',
   '{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.':
     '어떤 작업이든 시간당 {c} {a}, 칠면조 무리에서는 시간당 {b} (전투당 칠면조 {s}마리). 클랜 만찬 단계마다 칠면조를 {m}마리 이상 사냥한 클랜원에게 {c} {w}개를 줍니다. 그 전에 달성된 단계도 포함됩니다. 언제 달성될지 알 수 없어 합계에만 넣습니다.',
   'Aucun événement en cours.': '진행 중인 이벤트가 없습니다.',
@@ -1369,7 +1374,7 @@ function bonusPanel(p) {
       <label class="fld">Escouade<select id="${p}-squad"><option value="0">Aucun</option><option value="2">+2 %</option><option value="3">+3 %</option><option value="4">+4 %</option></select></label>
     </div>
     ${hearthFld(p + '-hearth')}
-    <label class="chk"><input id="${p}-pet" type="checkbox"> ${t2("Familier de la compétence (+{n} % XP)", { n: D.pets.skill.xp_pct })}</label>
+    <label class="chk"><input id="${p}-pet" type="checkbox"> ${t2("Familier actif : de la compétence, d’un journal ou Wattle (+{n} % XP)", { n: D.pets.skill.xp_pct })}</label>
   </div>`;
 }
 document.querySelectorAll('.bonus-slot').forEach(el => { el.outerHTML = bonusPanel(el.dataset.for); });
@@ -1801,7 +1806,7 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
         <p class="note">${esc(t2('À la fermeture de la boutique, chaque lot de {p} {c} restants devient 1 {x} : ici, {n} de plus.', { c: cur, x: T(E.exchange.n), p: N0(E.exchange.price), n: N0(leftChests) }))}</p>
         <p class="note">${esc(lvTot >= E.pet.minTotal
           ? t2('{pet} : environ 1 pour {h} h de Bande de dindons. Avec tes heures, {p} de chances d’en avoir un d’ici la fin.', { pet: T(E.pet.n), h: N0(petH), p: pct(r.petP) })
-          : t2('{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.', { pet: T(E.pet.n), lv: E.pet.minTotal }))}</p>
+          : t2('{pet} : familier rare des Bandes de dindons dès le niveau total {lv}.', { pet: T(E.pet.n), lv: E.pet.minTotal }))}${E.pet.all && D.pets.all ? ' ' + esc(t2('Actif, il donne +{n} % d’XP dans toutes les compétences.', { n: D.pets.all.xp_pct })) : ''}</p>
         <p class="note">${esc(t2('{a} {c}/h avec n’importe quelle tâche, {b}/h en Bande de dindons ({s} dindons par combat). Chaque palier du Festin de clan donne {w} {c} aux membres qui ont chassé au moins {m} dindons, même pour les paliers atteints avant ; on ne sait pas quand il tombe, il ne compte donc que dans le total.',
           { a: E.rates.task, b: E.rates.flock, c: cur, s: E.flock.size, w: N0(E.clan.tiers[0].wb), m: N0(E.clan.minTurkeys) }))}</p>`;
     }
@@ -1822,6 +1827,9 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
   $('#cb-hall').innerHTML = hallOpts;
   $('#cb-hearth-slot').outerHTML = hearthFld('cb-hearth');
   $('#cb-pot').innerHTML = '<option value="0">Aucune</option>' + potions.filter(x => x.eff.dmg_pct).map(x => `<option value="${x.eff.dmg_pct}">${esc(T(x.n))} · +${x.eff.dmg_pct} %</option>`).join('');
+  { const sk = D.pets.skill.xp_pct, al = D.pets.all?.xp_pct || 0;
+    $('#cb-pet').innerHTML = `<option value="">${esc(t('Aucun'))}</option><option value="style">${esc(t2('Familier du style (+{n} % XP)', { n: sk }))}</option><option value="slay">${esc(t2('Familier de Massacre (+{n} % XP de Massacre)', { n: sk }))}</option>`
+      + (al ? `<option value="all">${esc(t2('Familier d’un journal ou Wattle (+{n} % XP partout)', { n: al }))}</option>` : ''); }
   $('#cb-food').innerHTML = Object.entries(D.food).sort((a, b) => a[1] - b[1]).map(([n, h]) => `<option value="${esc(n)}">${esc(t2("{n} · {h} PV", { n: T(n), h: N0(h) }))}</option>`).join('');
   const plusOpts = Array.from({ length: C.H.max + 1 }, (_, i) => `<option value="${i}">+${i}</option>`).join('');
   f.querySelectorAll('select.plus').forEach(sel => { sel.innerHTML = plusOpts; });
@@ -1866,14 +1874,18 @@ const taskSub = t => [t.site ? T(t.site) : '', t.in ? Object.entries(t.in).map((
     const o = gear(w, Math.max(0, +$('#cb-bonus').value || 0));
     const wn2 = $('#cb-wpn2').value, w2 = D.eq[wn2];
     const o2 = cmp ? gear(w2, w2 ? honedBonus(w2.bonus, $('#cb-plus2').value) : 0) : null;
-    const xpMult = 1 + ((+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0) + hearthPct('cb-hearth')) / 100;
+    const xpBase = (+$('#cb-hall').value || 0) + (+$('#cb-squad').value || 0) + hearthPct('cb-hearth');
+    // Un seul familier actif : celui du style compte pour le style, celui de Massacre pour le Massacre seul, ceux « all » partout.
+    const pet = $('#cb-pet').value, petAll = pet === 'all' ? (D.pets.all?.xp_pct || 0) : 0;
+    const xpMult = 1 + (xpBase + (pet === 'style' ? D.pets.skill.xp_pct : petAll)) / 100;
+    const slayMult = 1 + (xpBase + (pet === 'slay' ? D.pets.skill.xp_pct : petAll)) / 100;
     const foodN = $('#cb-food').value, heal = D.food[foodN] || 1;
     const hpMax = D.combat.hp.base + D.combat.hp.per_level * L;
     const scale = D.cxp.scale[L - 1];
     const calc = (m, boss, oo = o) => {
       const fs = fight(L, m, oo), kph = 3600 / fs.killS, pre = m.xpk * scale;
       const xph = kph * pre * pacing(L) * xpMult;
-      const slay = m.tier === 'slaying' ? kph * pre * D.pacing.slaying_share * pacing(SL) * xpMult : 0;
+      const slay = m.tier === 'slaying' ? kph * pre * D.pacing.slaying_share * pacing(SL) * slayMult : 0;
       const t = D.btiers;
       const tier = boss ? (fs.hc >= t.thresholds.great ? 'great' : fs.hc >= t.thresholds.decent ? 'decent' : 'junk') : null;
       return { m, boss, fs, kph, xph, slay, tier, lock: m.req > L, foodH: fs.food * kph };
@@ -2436,7 +2448,8 @@ $('#share').onclick = () => {
   const petHow = p => p.how === 'skill' ? t2('en entraînant {sk} · environ {h} h de tâche par familier', { sk: SK(p.sk), h: N0(p.ref / p.c / 3600) })
     : p.how === 'diary' ? t2('journal {d}, palier Maître', { d: NOMS ? ((NOMS.diary && NOMS.diary[p.diary]) || CAP1(p.diary)) : CAP1(p.diary) })
     : t2('{src} (niv. {lv}) · {ch} {quoi}', { src: T(p.src), lv: p.req, ch: frac(p.ch), quoi: p.how === 'boss' ? t('boss') : t('victoires') });
-  const petBonus = p => p.how === 'skill' ? t2('+{n} % XP en {sk}', { n: D.pets.skill.xp_pct, sk: SK(p.sk) })
+  const petBonus = p => p.all ? t2('+{n} % XP dans toutes les compétences', { n: D.pets.all.xp_pct })
+    : p.how === 'skill' ? t2('+{n} % XP en {sk}', { n: D.pets.skill.xp_pct, sk: SK(p.sk) })
     : p.how === 'boss' ? t2('+{n} % dégâts contre {src}', { n: D.pets.boss.dmg_pct, src: T(p.src) }) : '—';
   const petSk = p => p.sk || (p.how === 'boss' || p.how === 'monster' ? 'slaying' : '');
 
