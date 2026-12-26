@@ -11,7 +11,9 @@ pour eux, c'est le [README](README.md).
 |---|---|
 | `index.html` | Toute la page : HTML, CSS et JavaScript dans un seul fichier. Les formules vivent dans le bloc `<script id="calc">` (`makeCalc`), sans DOM. |
 | `data.json` | Les données du jeu, tirées de `https://lowbar.westgames.no/gamedata` et des noms français et coréens du client (`fr`, `ko`). |
-| `tools/noms-coreens.mjs` | Remplit `ko` dans `data.json` à partir de `fr` et des traductions du client. |
+| `i18n/<code>.json` | Une langue du jeu en plus du français, de l'anglais et du coréen : textes de la page (`ui`), paliers d'outils (`paliers`) et noms du jeu (`names`). Chargé seulement pour la langue choisie. |
+| `tools/noms-client.mjs` | Remplit les noms du jeu de chaque langue (`ko` dans `data.json`, `names` dans `i18n/`) à partir de `fr` et des traductions du client. |
+| `tools/verifier-i18n.mjs` | Contrôle les fichiers `i18n/` face aux textes de `index.html`. |
 | `tools/verifier-data.mjs` | Recoupe `data.json` avec le fichier public du jeu. |
 | `tools/calculs.test.mjs` | Tests des formules : extrait le bloc `calc` de `index.html` et le teste sous Node. |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Site installable et hors ligne. Les icônes se refont avec `tools/icones-web.ps1`. |
@@ -104,15 +106,31 @@ contre aucune source publique.
    et le fichier `resources/data/locales/french.json` du client. Garde la clé `hone`
    (affûtage : `max`, `bonus`, `guard`), reprise de `enchanting_upgrades` : la vérification
    la contrôle.
-   Puis régénère les noms coréens (clé `ko`, tirée de `koreana.json`) :
-   `node tools/noms-coreens.mjs data.json "<dossier du jeu>/resources/data/locales"`.
+   Puis régénère les noms du jeu dans toutes les langues (`ko` dans `data.json`, `names` dans `i18n/`) :
+   `node tools/noms-client.mjs data.json "<dossier du jeu>/resources/data/locales"`.
    Le script s'arrête sans rien écrire si un nom français n'a pas d'équivalent dans le client.
-   La date et la version du jeu du pied de page sont écrites trois fois dans `index.html` :
-   le HTML, puis la même phrase comme clé de `DICT` (anglais) et de `KO` (coréen).
+   La date du relevé et la version du jeu du pied de page sont les constantes `RELEVE` et `JEU`
+   de `index.html` ; les traductions n'ont que `{d}` et `{v}`, rien d'autre à changer.
 2. Relance la vérification de l'étape 2.
 3. `git add data.json && git commit -m "Donnees du jeu <version>" && git push`
    → le site se republie seul.
 4. Pour l'application Windows : `cd desktop` puis `.\build.ps1`.
+
+## Langues
+
+La page parle les 30 langues du client. Le français est la source : chaque texte est écrit en
+français dans le code. L'anglais (`DICT`) et le coréen (`KO`) sont dans `index.html` ; les
+27 autres langues sont dans `i18n/<code>.json`, que la page ne charge que pour la langue choisie
+(`LANGS` donne la liste, le nom affiché et le format des nombres). Un texte absent d'une langue
+s'affiche en anglais.
+
+- **Noms du jeu** (objets, compétences, monstres…) : tirés du client par `tools/noms-client.mjs`.
+- **Textes de la page** (`ui`) et **paliers d'outils** (`paliers`) : traduits pour le calculateur
+  avec les termes du client. Ils n'ont été relus par aucun locuteur.
+- **Nouveau texte** : ajoute-le à `DICT` et `KO` comme d'habitude, puis demande à Claude de
+  l'ajouter aux 27 fichiers `i18n/`. `node tools/verifier-i18n.mjs` liste les textes manquants
+  (simple avertissement) et refuse une clé inconnue, un `{trou}` ou une balise différents de
+  l'anglais (erreur, la publication s'arrête).
 
 ## Import d'inventaire
 
@@ -123,7 +141,7 @@ Deux chemins, dans le panneau *Inventaire* :
 trois formes par ligne : `nom <séparateur> quantité`, `quantité nom`, et un nom seul qui vaut 1.
 `qteDe()` accepte les séparateurs de milliers du jeu (`1 234`, `1,234`, `1.234`) et les
 abrégés (`12,5k`, `3M`). Les noms sont rapprochés via `byNorm`, qui contient les clés
-anglaises, les noms français **et** les noms coréens, après normalisation sans accents ni ponctuation ; une
+anglaises, les noms français, coréens **et** ceux de la langue affichée, après normalisation sans accents ni ponctuation ; une
 ligne non reconnue est gardée avec un sélecteur à corriger à la main. Les doublons
 s'additionnent.
 

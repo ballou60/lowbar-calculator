@@ -6,6 +6,7 @@ desktop/dist/
 # fichiers web recopies par desktop/build.ps1
 desktop/assets/index.html
 desktop/assets/data.json
+desktop/assets/i18n/
 
 # divers Windows / editeurs
 Thumbs.db

@@ -50,7 +50,7 @@ cd desktop
 .\build.ps1 -Arch win-arm64
 ```
 
-`build.ps1` recopie `..\index.html` et `..\data.json` dans `assets\`, en remplaçant le lien
+`build.ps1` recopie `..\index.html`, `..\data.json` et `..\i18n\` dans `assets\`, en remplaçant le lien
 Google Fonts par les polices locales, puis publie dans `dist\`. **Après une mise à jour de
 `index.html` ou de `data.json`, relance `build.ps1`** : les fichiers d'`assets\` sont générés,
 ne les modifie pas à la main.

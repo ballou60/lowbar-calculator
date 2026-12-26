@@ -7,8 +7,9 @@
 Calculateur non officiel pour **Lowbar Legends**. Rien à installer, rien à créer :
 tu ouvres le lien et tu t'en sers.
 
-**En français, en anglais et en coréen.** Clique sur un drapeau en haut de la page pour changer de langue ;
-ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
+**Dans les 30 langues du jeu.** Choisis ta langue dans la liste en haut de la page ; ton choix est
+retenu. La page s'ouvre dans la langue de ton navigateur. Les noms des objets, compétences et
+monstres sont ceux du jeu ; les autres textes sont traduits pour le calculateur.
 
 ## Ce qu'il calcule
 
@@ -34,7 +35,7 @@ ton choix est retenu. La page s'ouvre dans la langue de ton navigateur.
 - **Objets** — tous les objets du jeu par niveau, avec les familiers et leur bonus.
 - **Inventaire** — colle la liste de ton sac (ou dépose un fichier `.txt`) et ton stock se
   remplit tout seul : les quantités du jeu sont reconnues telles quelles (`x1 234`, `: 850`,
-  `12,5k`), et les noms français, anglais ou coréens.
+  `12,5k`), et les noms en anglais, en français, en coréen ou dans la langue affichée.
 
 ## Mon perso
 

@@ -7,6 +7,8 @@ on:
     paths:
       - index.html
       - data.json
+      - i18n/**
+      - tools/verifier-i18n.mjs
       - sw.js
       - manifest.webmanifest
       - icon-*.png
@@ -40,10 +42,14 @@ jobs:
         run: |
           node -e "const d=require('./data.json'); if(!d.meta?.version||!Array.isArray(d.xp)) throw new Error('data.json incomplet'); console.log('gamedata', d.meta.version, '-', d.xp.length, 'niveaux')"
 
+      - name: Verifier les fichiers de langue
+        run: node tools/verifier-i18n.mjs
+
       - name: Rassembler les fichiers du site
         run: |
           mkdir -p _site
           cp index.html data.json sw.js manifest.webmanifest icon-192.png icon-512.png _site/
+          cp -r i18n _site/
 
       - uses: actions/configure-pages@v5
 

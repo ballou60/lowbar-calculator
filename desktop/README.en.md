@@ -48,7 +48,7 @@ cd desktop
 .\build.ps1 -Arch win-arm64
 ```
 
-`build.ps1` copies `..\index.html` and `..\data.json` into `assets\`, swapping the Google
+`build.ps1` copies `..\index.html`, `..\data.json` and `..\i18n\` into `assets\`, swapping the Google
 Fonts link for the local fonts, then publishes to `dist\`. **After changing `index.html` or
 `data.json`, re-run `build.ps1`** — the files in `assets\` are generated, don't edit them by hand.
 

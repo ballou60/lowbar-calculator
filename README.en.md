@@ -7,8 +7,9 @@
 An unofficial calculator for **Lowbar Legends**. Nothing to install, no account to create:
 open the link and use it.
 
-**English, French and Korean.** Click a flag in the top bar to switch; the choice is remembered.
-The page opens in your browser's language by default.
+**In all 30 of the game's languages.** Pick yours from the list in the top bar; the choice is remembered.
+The page opens in your browser's language by default. Item, skill and monster names are the game's own;
+the rest of the text is translated for the calculator.
 
 ## What it works out
 
@@ -31,8 +32,8 @@ The page opens in your browser's language by default.
 - **XP table** — total XP for every level up to 120.
 - **Items** — every item in the game by level, with pets and their bonus.
 - **Inventory** — paste your bag's list (or drop a `.txt` file) and your stock fills itself in:
-  the game's own quantity formats are read as they are (`x1 234`, `: 850`, `12.5k`), and English,
-  French and Korean item names all work.
+  the game's own quantity formats are read as they are (`x1 234`, `: 850`, `12.5k`), and item names
+  in English, French, Korean or the language on screen all work.
 
 ## My character
 

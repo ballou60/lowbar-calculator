@@ -3,7 +3,7 @@
     Fabrique l'application Windows du Calculateur Lowbar Legends.
 
 .DESCRIPTION
-    1. Copie index.html et data.json du dossier parent dans desktop\assets\,
+    1. Copie index.html, data.json et i18n\ du dossier parent dans desktop\assets\,
        en remplacant le lien Google Fonts par les polices embarquees.
     2. Publie un executable Windows avec `dotnet publish`.
 
@@ -46,6 +46,10 @@ if (-not (Test-Path (Join-Path $assets 'fonts\fonts.css'))) {
 
 New-Item -ItemType Directory -Force -Path $assets | Out-Null
 Copy-Item (Join-Path $src 'data.json') (Join-Path $assets 'data.json') -Force
+# Fichiers de langue (textes et noms du jeu) : copie neuve, pour ne pas garder une langue retiree.
+$i18n = Join-Path $assets 'i18n'
+if (Test-Path $i18n) { Remove-Item $i18n -Recurse -Force }
+Copy-Item (Join-Path $src 'i18n') $i18n -Recurse -Force
 
 # Hors ligne, le lien vers fonts.googleapis.com ne repond pas : on pointe sur les polices embarquees.
 $html = Get-Content (Join-Path $src 'index.html') -Raw -Encoding UTF8
