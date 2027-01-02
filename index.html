@@ -1287,7 +1287,7 @@ catch { document.querySelector('.wrap').insertAdjacentHTML('beforeend', '<p clas
 $('#ver').textContent = 'gamedata ' + D.meta.version;
 /* Relevé des données : à changer ici seulement après un patch du jeu (les traductions gardent {d} et {v}). */
 {
-  const RELEVE = '2026-12-26', JEU = '1.0.25';
+  const RELEVE = '2027-01-02', JEU = '1.0.26';
   const DF = new Intl.DateTimeFormat(LOC, /^(ja|zh|ko)/.test(LANG) ? { dateStyle: 'long' } : { day: 'numeric', month: 'numeric', year: 'numeric' });
   $('#releve').textContent = t2(') relevées le {d}, à jour pour le jeu {v}, noms tirés de la traduction française du client.', { d: DF.format(new Date(RELEVE + 'T12:00:00Z')), v: JEU });
 }
