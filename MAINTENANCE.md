@@ -71,8 +71,9 @@ exactement ce qui s'est passé en décembre 2026.
 
 Chaque jour à 6 h 17 UTC, [surveiller-gamedata.yml](.github/workflows/surveiller-gamedata.yml)
 compare le fichier public à l'empreinte dans `tools/gamedata.stamp.json`. S'il a changé, une
-issue s'ouvre (une seule à la fois) et la nouvelle empreinte est enregistrée. Ce workflow ne
-touche jamais à `data.json`.
+issue s'ouvre (une seule à la fois). Ce workflow ne touche jamais au dépôt : c'est ton commit
+de mise à jour qui enregistre la nouvelle empreinte (étape 3). Tant qu'elle n'est pas à jour,
+l'issue se rouvre le lendemain si tu la fermes.
 
 Les notes de patch du jeu, elles, sont sur sa page Steam :
 
@@ -112,7 +113,9 @@ contre aucune source publique.
    La date du relevé et la version du jeu du pied de page sont les constantes `RELEVE` et `JEU`
    de `index.html` ; les traductions n'ont que `{d}` et `{v}`, rien d'autre à changer.
 2. Relance la vérification de l'étape 2.
-3. `git add data.json && git commit -m "Donnees du jeu <version>" && git push`
+3. Enregistre la nouvelle empreinte :
+   `node .github/scripts/comparer-gamedata.mjs gamedata.json tools/gamedata.stamp.json`,
+   puis `git add data.json tools/gamedata.stamp.json && git commit -m "Donnees du jeu <version>" && git push`
    → le site se republie seul.
 4. Pour l'application Windows : `cd desktop` puis `.\build.ps1`.
 

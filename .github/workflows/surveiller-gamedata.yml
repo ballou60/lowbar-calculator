@@ -2,14 +2,16 @@ name: Surveiller les donnees du jeu
 
 # Compare chaque jour les donnees publiques du jeu a l'empreinte enregistree.
 # Quand elles bougent, une issue est ouverte : c'est le signal qu'il faut
-# regenerer data.json. Ce workflow ne touche jamais a data.json lui-meme.
+# regenerer data.json. Ce workflow ne touche jamais au depot : l'empreinte est
+# mise a jour dans le commit de mise a jour, pas par un commit du bot. Tant
+# qu'elle n'est pas a jour, l'issue se rouvre si on la ferme.
 on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   issues: write
 
 jobs:
@@ -25,7 +27,6 @@ jobs:
         id: comparer
         run: node .github/scripts/comparer-gamedata.mjs gamedata.json tools/gamedata.stamp.json
 
-      # L'issue d'abord : meme si l'enregistrement echoue, tu es prevenu.
       - name: Ouvrir une issue si rien n'est deja signale
         if: steps.comparer.outputs.change == 'oui'
         env:
@@ -38,15 +39,6 @@ jobs:
             exit 0
           fi
           gh issue create --title "$TITRE" --body-file corps-issue.md
-
-      - name: Enregistrer la nouvelle empreinte
-        if: steps.comparer.outputs.change == 'oui'
-        run: |
-          git config user.name  'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add tools/gamedata.stamp.json
-          git commit -m "Donnees du jeu : empreinte ${{ steps.comparer.outputs.version }}"
-          git push
 
       - name: Resume dans le recapitulatif de l'execution
         run: echo "${{ steps.comparer.outputs.resume }}" >> "$GITHUB_STEP_SUMMARY"

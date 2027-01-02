@@ -71,8 +71,9 @@ exactly what happened in December 2026.
 
 Every day at 06:17 UTC, [surveiller-gamedata.yml](.github/workflows/surveiller-gamedata.yml)
 compares the public file to the fingerprint in `tools/gamedata.stamp.json`. If it changed, an
-issue is opened (only one at a time) and the new fingerprint is recorded. That workflow never
-touches `data.json`.
+issue is opened (only one at a time). That workflow never touches the repository: your update
+commit records the new fingerprint (step 3). Until it is up to date, the issue reopens the next
+day if you close it.
 
 The game's patch notes live on its Steam page:
 
@@ -110,7 +111,9 @@ reported, not counted as errors. Those five can't be checked against any public 
    The footer's check date and game version are the `RELEVE` and `JEU` constants in
    `index.html`; translations only hold `{d}` and `{v}`, nothing else to change.
 2. Re-run the check from step 2.
-3. `git add data.json && git commit -m "Game data <version>" && git push`
+3. Record the new fingerprint:
+   `node .github/scripts/comparer-gamedata.mjs gamedata.json tools/gamedata.stamp.json`,
+   then `git add data.json tools/gamedata.stamp.json && git commit -m "Game data <version>" && git push`
    → the site republishes itself.
 4. For the Windows app: `cd desktop` then `.\build.ps1`.
 
